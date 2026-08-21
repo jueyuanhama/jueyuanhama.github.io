@@ -2,283 +2,607 @@
 <html lang="zh-CN" class="dark">
 <head>
     <meta charset="UTF-8">
-    <title>Jueyuanhama Music</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>JueyuanMusic</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
-    <script>tailwind.config = { darkMode: 'class' }</script>
+    <script>
+        tailwind.config = { darkMode: 'class' }
+    </script>
     <style>
         .tab-content { display: none; }
         .active { display: block; }
-        .sidebar-border { border-right: 1px solid rgba(0,0,0,0.1); }
-        .dark .sidebar-border { border-right: 1px solid rgba(255,255,255,0.1); }
-        #fullPlayer { background: #ffffff; }
-        .dark #fullPlayer { background: #000000; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+
+        /* 定义动态主题色变量，默认蓝色 */
+        :root {
+            --theme-color: #3b82f6; 
+        }
+        .theme-text { color: var(--theme-color) !important; }
+        .theme-bg { background-color: var(--theme-color) !important; }
+        .theme-border { border-color: var(--theme-color) !important; }
+        
+        /* 统一样式进度条外观 */
+        input[type=range] { accent-color: var(--theme-color); }
+
+        /* 全局统一的触感反馈缩放 */
+        button, [onclick], input[type="range"] {
+            transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.2s ease;
+        }
+        button:active, [onclick]:not(aside):not(main):not(#playlist):active {
+            transform: scale(0.96);
+        }
+
+        /* 详情播放界面的过渡动画类 */
+        #playerModal {
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+            transform: translateY(100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        #playerModal.show {
+            transform: translateY(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* 基础漂浮与动态律动球体样式 */
+        .bg-blob-1, .bg-blob-2 {
+            transition: transform 0.08s ease-out;
+        }
     </style>
 </head>
-<body class="bg-white dark:bg-black text-black dark:text-white h-screen flex transition-colors duration-300 overflow-hidden">
+<body class="bg-white dark:bg-black text-black dark:text-white h-screen overflow-hidden flex flex-col md:flex-row select-none">
 
-    <!-- 侧边栏 -->
-    <nav class="w-64 p-6 sidebar-border flex flex-col justify-between z-20">
-        <div class="space-y-8">
-            <!-- 左上角用户信息区 -->
-            <div class="flex items-center gap-3 cursor-pointer" onclick="showTab('me')">
-                <div id="userAvatar" class="w-10 h-10 bg-gray-300 dark:bg-gray-700 rounded-full flex items-center justify-center text-sm font-bold shrink-0">👤</div>
-                <div class="overflow-hidden">
-                    <p id="userName" class="text-sm font-bold truncate">未登录</p>
-                    <p id="userRole" class="text-xs opacity-50">点击管理账户</p>
-                </div>
-            </div>
-
+    <!-- 1. 进入时的公告弹窗 -->
+    <div id="noticeModal" class="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-50 p-4">
+        <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-6 md:p-8 rounded-3xl w-full max-w-sm space-y-6 shadow-2xl text-center transform transition-all">
             <div class="space-y-2">
-                <button onclick="showTab('library')" class="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-black/5 dark:hover:bg-white/10"><i data-lucide="library"></i>Library</button>
-                <button onclick="document.getElementById('folderInput').click()" class="w-full flex items-center gap-3 p-3 rounded-xl text-blue-500 hover:bg-blue-500/10"><i data-lucide="folder-open"></i>选择文件夹</button>
-                <input type="file" id="folderInput" webkitdirectory class="hidden">
-                <button onclick="showTab('me')" class="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-black/5 dark:hover:bg-white/10"><i data-lucide="user"></i>Me</button>
+                <h2 class="text-2xl font-extrabold tracking-wider theme-text">📢 公告</h2>
+            </div>
+            <div class="space-y-3 text-sm md:text-base text-gray-700 dark:text-gray-300 leading-relaxed">
+                <p class="font-bold">这是一款免费开源的本地播放器</p>
+                <p class="text-xs md:text-sm text-gray-500 dark:text-gray-400">
+                    请记住我们的网址：<br>
+                    <a href="https://jueyuanhama.github.io/" target="_blank" class="theme-text underline font-semibold break-all">https://jueyuanhama.github.io/</a>
+                </p>
+            </div>
+            <div>
+                <button onclick="closeNoticeModal()" class="w-full py-3 theme-bg text-white rounded-2xl text-sm font-bold shadow-lg active:scale-95 transition-transform">
+                    确定
+                </button>
             </div>
         </div>
-    </nav>
+    </div>
 
-    <!-- 主区 -->
-    <main class="flex-1 p-8 overflow-y-auto pb-32">
-        <div id="library" class="tab-content active space-y-6">
-            <div class="flex justify-between items-center">
-                <h2 class="text-3xl font-bold">Library</h2>
-                <!-- 搜索框 -->
-                <div class="relative w-72">
-                    <input type="text" id="searchInput" placeholder="搜索本地歌曲..." oninput="handleSearch(this.value)" class="w-full px-4 py-2 bg-gray-100 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl outline-none text-sm">
-                </div>
-            </div>
-            <div id="playlist" class="space-y-1"></div>
-        </div>
-
-        <!-- Me 界面 -->
-        <div id="me" class="tab-content space-y-8 max-w-xl">
-            <h2 class="text-3xl font-bold">账号与设置</h2>
+    <!-- 左侧菜单栏 -->
+    <aside class="order-2 md:order-1 w-full md:w-56 bg-gray-50/80 dark:bg-gray-900/80 backdrop-blur-md border-t md:border-t-0 md:border-r border-gray-200 dark:border-gray-800 flex md:flex-col justify-between p-3 md:p-4 shrink-0 z-30">
+        <div class="flex md:flex-col justify-between md:space-y-6 w-full items-center md:items-stretch">
             
-            <div id="authSection" class="p-6 bg-gray-100 dark:bg-gray-900 rounded-2xl space-y-4">
-                <h3 id="authTitle" class="text-xl font-bold">登录 / 注册</h3>
-                <div id="authMsg" class="text-sm text-red-500 h-5"></div>
-                <input type="text" id="authUsername" placeholder="请输入用户名" class="w-full p-3 bg-white dark:bg-black border border-gray-300 dark:border-gray-700 rounded-xl outline-none">
-                <input type="password" id="authPassword" placeholder="请输入密码" class="w-full p-3 bg-white dark:bg-black border border-gray-300 dark:border-gray-700 rounded-xl outline-none">
-                <div class="flex gap-4">
-                    <button onclick="handleLogin()" class="flex-1 py-3 bg-black dark:bg-white text-white dark:text-black font-bold rounded-xl">登录</button>
-                    <button onclick="handleRegister()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-800 font-bold rounded-xl">注册</button>
+            <!-- 醒目标题与用户登录标识 -->
+            <div class="hidden md:block pt-2 px-2 space-y-4">
+                <h1 class="text-xl font-extrabold tracking-wider theme-text">JueyuanMusic</h1>
+                <div class="flex items-center gap-3 pt-1">
+                    <div class="w-10 h-10 rounded-full bg-gray-200 dark:bg-gray-800 flex items-center justify-center font-bold text-sm overflow-hidden theme-border border-2 shadow-sm">
+                        <i data-lucide="user" class="w-5 h-5 text-gray-500 dark:text-gray-400"></i>
+                    </div>
+                    <div class="overflow-hidden">
+                        <div id="userName" class="text-sm font-bold truncate">未登录</div>
+                        <div id="userBadge" class="text-xs text-gray-400 truncate">普通用户</div>
+                    </div>
                 </div>
             </div>
 
-            <div id="userProfilePanel" class="p-6 bg-gray-100 dark:bg-gray-900 rounded-2xl space-y-4 hidden">
-                <h3 class="text-xl font-bold">当前账号</h3>
-                <p>已登录用户: <span id="profileName" class="font-bold text-blue-500"></span></p>
-                <button onclick="handleLogout()" class="px-4 py-2 bg-red-500/10 text-red-500 font-bold rounded-xl">退出登录</button>
+            <!-- 手机端顶部简易标题 -->
+            <div class="md:hidden flex items-center gap-2 px-1">
+                <h1 class="text-base font-extrabold tracking-wider theme-text">JueyuanMusic</h1>
             </div>
 
-            <div class="pt-4 space-y-4">
-                <h3 class="text-xl font-bold">偏好设置</h3>
-                <button id="themeToggle" class="px-4 py-2 bg-gray-200 dark:bg-gray-800 rounded-lg">切换 深色/浅色 模式</button>
-            </div>
+            <!-- 导航菜单按钮 -->
+            <nav class="flex md:flex-col space-x-2 md:space-x-0 md:space-y-1 md:pt-2 w-auto md:w-full justify-around md:justify-start">
+                <button onclick="switchTab('libraryTab', this)" id="navLibrary" class="flex-1 md:flex-none flex items-center justify-center md:justify-start gap-2 md:gap-3 px-3 py-2.5 rounded-xl text-xs md:text-sm font-bold theme-text bg-gray-200/50 dark:bg-gray-800/50 transition-colors shadow-sm">
+                    <i data-lucide="music" class="w-4 h-4"></i>
+                    <span>Library</span>
+                </button>
+                <button onclick="switchTab('meTab', this)" id="navMe" class="flex-1 md:flex-none flex items-center justify-center md:justify-start gap-2 md:gap-3 px-3 py-2.5 rounded-xl text-xs md:text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-200/30 dark:hover:bg-gray-800/30 transition-colors">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Me</span>
+                </button>
+            </nav>
+        </div>
+        <div class="hidden md:block text-xs text-gray-400 px-2">
+            Music Player v1.4
+        </div>
+    </aside>
 
-            <div class="pt-4 space-y-2">
-                <h3 class="text-xl font-bold">关于</h3>
-                <p class="opacity-60 leading-relaxed">这个是 Jueyuanhama 用 AI 跑出来的。支持修改，不得用于商用。</p>
+    <!-- 右侧内容区域 -->
+    <main class="order-1 md:order-2 flex-1 overflow-y-auto p-4 md:p-6 pb-28 md:pb-6 relative">
+        
+        <!-- 1. 音乐库页面 (Library) -->
+        <div id="libraryTab" class="tab-content active space-y-4 md:space-y-6">
+            <div class="flex justify-between items-center gap-3">
+                <!-- 搜索栏 -->
+                <div class="flex-1 relative">
+                    <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-3 text-gray-400"></i>
+                    <input type="text" id="searchInput" placeholder="搜索本地音乐..." oninput="handleSearch()" class="w-full pl-10 pr-4 py-2.5 bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl text-sm focus:outline-none theme-border transition-all shadow-inner">
+                </div>
+                <!-- 文件夹选择按钮 -->
+                <button onclick="document.getElementById('fileInput').click()" class="p-2.5 bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl text-black dark:text-white hover:opacity-80 transition-opacity shrink-0 shadow-sm">
+                    <i data-lucide="folder-open" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <!-- 隐藏的传统文件夹选择 input -->
+            <input type="file" id="fileInput" webkitdirectory multiple class="hidden">
+            <div id="playlist" class="space-y-2"></div>
+        </div>
+
+        <!-- 2. 我的 / 设置页面 (Me) -->
+        <div id="meTab" class="tab-content space-y-6">
+            <h1 class="text-2xl font-bold tracking-tight">Me & Settings</h1>
+
+            <div class="space-y-4 max-w-md pt-2">
+                <!-- 账号与登录系统板块 -->
+                <div class="p-4 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl space-y-3 shadow-sm">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <div class="text-sm font-semibold">账号管理</div>
+                            <div class="text-xs text-gray-400 mt-0.5" id="accountStatusText">当前未登录</div>
+                        </div>
+                        <div id="authButtons" class="flex gap-2">
+                            <button onclick="openAuthModal('login')" class="px-3.5 py-1.5 bg-gray-200 dark:bg-gray-800 rounded-xl text-xs font-medium shadow-sm">登录</button>
+                            <button onclick="openAuthModal('register')" class="px-3.5 py-1.5 theme-bg text-white rounded-xl text-xs font-medium shadow-sm">创建账号</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 主题色设置 -->
+                <div class="p-4 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl space-y-3 shadow-sm">
+                    <label class="text-sm font-semibold text-gray-600 dark:text-gray-400">主题色选择 (高亮与选中字)</label>
+                    <div class="flex gap-4">
+                        <button onclick="setTheme('#ef4444')" class="w-10 h-10 rounded-full bg-red-500 hover:scale-105 active:scale-95 shadow-md transition-all"></button>
+                        <button onclick="setTheme('#eab308')" class="w-10 h-10 rounded-full bg-yellow-500 hover:scale-105 active:scale-95 shadow-md transition-all"></button>
+                        <button onclick="setTheme('#3b82f6')" class="w-10 h-10 rounded-full bg-blue-500 hover:scale-105 active:scale-95 shadow-md transition-all"></button>
+                        <button onclick="setTheme('#22c55e')" class="w-10 h-10 rounded-full bg-green-500 hover:scale-105 active:scale-95 shadow-md transition-all"></button>
+                    </div>
+                </div>
+
+                <!-- 深浅色模式设置 -->
+                <div class="p-4 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl flex justify-between items-center shadow-sm">
+                    <span class="text-sm font-semibold text-gray-600 dark:text-gray-400">深色模式 (Dark Mode)</span>
+                    <button onclick="toggleDarkMode()" class="px-4 py-2 bg-gray-200 dark:bg-gray-800 rounded-xl text-sm font-medium hover:opacity-80 shadow-sm">
+                        切换
+                    </button>
+                </div>
             </div>
         </div>
+
     </main>
 
-    <!-- 胶囊播放器 -->
-    <div id="miniPlayer" class="fixed bottom-6 left-72 right-6 h-20 bg-gray-100 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-3xl flex items-center px-6 z-40 cursor-pointer shadow-2xl" onclick="toggleFullPlayer(true)">
-        <div class="w-12 h-12 bg-gray-300 dark:bg-gray-700 rounded-xl flex items-center justify-center shrink-0">♪</div>
-        <div class="ml-4 flex-1"><p id="miniTitle" class="text-sm font-bold truncate">未播放</p></div>
-        <button class="play-btn p-3 bg-black dark:bg-white text-white dark:text-black rounded-full"><i data-lucide="play"></i></button>
+    <!-- 3. 歌曲详情播放界面（带有实时音乐律动交互流光背景 + 酷炫频谱跳动条） -->
+    <div id="playerModal" class="fixed inset-0 z-50 flex flex-col p-6 justify-between overflow-hidden bg-gray-900/40">
+        <!-- 动态律动流光模糊背景层 -->
+        <div class="absolute inset-0 -z-10 overflow-hidden pointer-events-none filter blur-[100px] opacity-50 dark:opacity-60">
+            <div id="blob1" class="absolute top-1/3 left-1/4 w-80 h-80 rounded-full theme-bg bg-blob-1"></div>
+            <div id="blob2" class="absolute bottom-1/3 right-1/4 w-96 h-96 rounded-full bg-purple-600 bg-blob-2"></div>
+        </div>
+        <!-- 轻量毛玻璃蒙层保证视觉干净 -->
+        <div class="absolute inset-0 -z-20 bg-white/60 dark:bg-black/60 backdrop-blur-3xl"></div>
+
+        <div class="flex justify-between items-center relative z-10">
+            <button onclick="closePlayerModal()" class="p-2.5 bg-black/10 dark:bg-white/10 rounded-full hover:scale-105 active:scale-95 transition-transform shadow-sm">
+                <i data-lucide="chevron-down" class="w-6 h-6"></i>
+            </button>
+            <h2 class="text-sm font-bold tracking-wider">正在播放</h2>
+            <div class="w-10"></div>
+        </div>
+        
+        <div class="flex flex-col items-center space-y-6 my-auto max-w-sm mx-auto w-full relative z-10">
+            <div id="detailCover" class="w-56 h-56 md:w-64 md:h-64 rounded-2xl theme-bg flex items-center justify-center text-white shadow-2xl transition-transform duration-300">
+                <i data-lucide="music" class="w-20 h-20 md:w-24 md:h-24"></i>
+            </div>
+            <div class="text-center space-y-1 px-4 w-full">
+                <h3 id="detailSongTitle" class="text-xl font-bold truncate">未播放歌曲</h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400">JueyuanMusic 播放器</p>
+            </div>
+            
+            <!-- 进度条上方的炫酷律动音频频谱条区域 -->
+            <div class="w-full space-y-2">
+                <div class="w-full h-12 flex items-end justify-between px-1">
+                    <canvas id="visualizerCanvas" class="w-full h-full"></canvas>
+                </div>
+                <!-- 实时更新、可拖动的进度条与时间显示 -->
+                <input type="range" id="progressBar" value="0" min="0" max="100" step="0.1" class="w-full h-1.5 bg-gray-300 dark:bg-gray-700 rounded-lg cursor-pointer">
+                <div class="flex justify-between text-xs text-gray-500 dark:text-gray-400 font-mono">
+                    <span id="currentTime">00:00</span>
+                    <span id="totalTime">00:00</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 播放控制按钮 -->
+        <div class="flex justify-center items-center gap-8 pb-6 relative z-10">
+            <button onclick="prevSong()" class="p-3 text-gray-700 dark:text-gray-200 hover:scale-110 active:scale-90 transition-transform">
+                <i data-lucide="skip-back" class="w-7 h-7"></i>
+            </button>
+            <button onclick="togglePlay()" class="p-5 theme-bg text-white rounded-full shadow-lg hover:scale-105 active:scale-95 transition-transform">
+                <i id="modalPlayIcon" data-lucide="play" class="w-8 h-8"></i>
+            </button>
+            <button onclick="nextSong()" class="p-3 text-gray-700 dark:text-gray-200 hover:scale-110 active:scale-90 transition-transform">
+                <i data-lucide="skip-forward" class="w-7 h-7"></i>
+            </button>
+        </div>
     </div>
 
-    <!-- 全屏播放器 -->
-    <div id="fullPlayer" class="fixed inset-0 z-50 flex flex-col p-12 opacity-0 pointer-events-none transition-opacity duration-300">
-        <button onclick="toggleFullPlayer(false)" class="w-fit mb-8 opacity-50 hover:opacity-100"><i data-lucide="chevron-down"></i></button>
-        <div class="flex-1 flex flex-col items-center justify-center gap-6">
-            <div class="w-80 h-80 bg-gray-200 dark:bg-gray-800 rounded-2xl flex items-center justify-center text-8xl text-gray-500 shadow-xl">♪</div>
-            <h2 id="fullTitle" class="text-3xl font-bold">请选择歌曲</h2>
-            <p class="opacity-30">暂不支持歌词显示</p>
-        </div>
-        <!-- 带有时间的进度条 -->
-        <div class="flex flex-col items-center gap-4 py-10 w-full max-w-2xl mx-auto">
-            <div class="w-full flex items-center gap-3 text-xs opacity-60">
-                <span id="currentTime">0:00</span>
-                <input type="range" id="progressBar" class="w-full h-1 cursor-pointer flex-1" value="0" min="0" max="100">
-                <span id="totalTime">0:00</span>
+    <!-- 账号弹窗 -->
+    <div id="authModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
+        <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-6 rounded-3xl w-80 space-y-4 shadow-2xl">
+            <h2 id="modalTitle" class="text-lg font-bold">登录账号</h2>
+            <div class="space-y-3">
+                <input type="text" id="modalUser" placeholder="请输入用户名" class="w-full px-3.5 py-2.5 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:outline-none theme-border">
+                <input type="password" id="modalPass" placeholder="请输入密码" class="w-full px-3.5 py-2.5 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:outline-none theme-border">
             </div>
-            <div class="flex items-center gap-10">
-                <button onclick="changeTrack(-1)" class="p-2"><i data-lucide="skip-back"></i></button>
-                <button class="play-btn p-8 bg-black dark:bg-white text-white dark:text-black rounded-full shadow-lg"><i data-lucide="play"></i></button>
-                <button onclick="changeTrack(1)" class="p-2"><i data-lucide="skip-forward"></i></button>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeAuthModal()" class="px-4 py-2 bg-gray-200 dark:bg-gray-800 rounded-xl text-sm active:scale-95">取消</button>
+                <button onclick="submitAuth()" id="modalSubmitBtn" class="px-4 py-2 theme-bg text-white rounded-xl text-sm font-medium shadow-md active:scale-95">确认</button>
             </div>
         </div>
     </div>
 
-    <audio id="audio"></audio>
+    <!-- 底部播放控制胶囊栏 -->
+    <div id="playerBar" class="fixed bottom-14 md:bottom-0 w-full p-3 bg-gray-50/90 dark:bg-gray-900/90 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 flex items-center gap-4 z-40 shadow-lg">
+        <div onclick="openPlayerModal()" class="flex items-center gap-3 flex-1 cursor-pointer overflow-hidden group">
+            <div class="w-10 h-10 rounded-xl theme-bg flex items-center justify-center text-white shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+                <i data-lucide="music" class="w-5 h-5"></i>
+            </div>
+            <div class="truncate text-sm font-medium" id="songTitle">请点击文件夹选择音乐</div>
+        </div>
+        <button id="playPauseBtn" class="p-3 theme-bg text-white rounded-full shadow-md shrink-0 active:scale-90 transition-transform">
+            <i data-lucide="play" class="w-5 h-5"></i>
+        </button>
+    </div>
+
+    <audio id="audio" crossorigin="anonymous"></audio>
 
     <script>
         lucide.createIcons();
-        const audio = document.getElementById('audio'), progressBar = document.getElementById('progressBar');
-        let currentIdx = 0, songs = [], filteredSongs = [];
 
-        // 时间格式化工具
-        function formatTime(s) {
-            const m = Math.floor(s / 60), sec = Math.floor(s % 60);
-            return `${m}:${sec < 10 ? '0' : ''}${sec}`;
+        const fileInput = document.getElementById('fileInput');
+        const audio = document.getElementById('audio');
+        const songTitle = document.getElementById('songTitle');
+        const detailSongTitle = document.getElementById('detailSongTitle');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const progressBar = document.getElementById('progressBar');
+        const currentTimeEl = document.getElementById('currentTime');
+        const totalTimeEl = document.getElementById('totalTime');
+        const blob1 = document.getElementById('blob1');
+        const blob2 = document.getElementById('blob2');
+        
+        const canvas = document.getElementById('visualizerCanvas');
+        const canvasCtx = canvas.getContext('2d');
+
+        let songs = [];
+        let filteredSongs = [];
+        let currentIdx = 0;
+        let authMode = 'login';
+        let isDragging = false;
+
+        // 关闭公告弹窗函数
+        function closeNoticeModal() {
+            const noticeModal = document.getElementById('noticeModal');
+            noticeModal.style.opacity = '0';
+            noticeModal.style.transition = 'opacity 0.3s ease';
+            setTimeout(() => {
+                noticeModal.classList.add('hidden');
+            }, 300);
         }
 
-        // 账号与特权显示逻辑
-        function initAuth() {
-            const currentUser = localStorage.getItem('jueyuan_current_user');
-            const roleEl = document.getElementById('userRole');
-            if (currentUser) {
-                document.getElementById('userName').textContent = currentUser;
-                document.getElementById('profileName').textContent = currentUser;
-                document.getElementById('authSection').classList.add('hidden');
-                document.getElementById('userProfilePanel').classList.remove('hidden');
+        // Web Audio API 律动分析相关变量
+        let audioCtx, analyser, sourceNode, dataArray;
+        let isAudioInit = false;
 
-                // 开发者特权判定
-                if (currentUser === 'jueyuanhama') {
-                    roleEl.textContent = "开发者";
-                    roleEl.className = "text-xs font-bold text-blue-500";
+        function initAudioAnalyzer() {
+            if (isAudioInit) return;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 64; // 柱状条数量控制
+                
+                sourceNode = audioCtx.createMediaElementSource(audio);
+                sourceNode.connect(analyser);
+                analyser.connect(audioCtx.destination);
+                
+                dataArray = new Uint8Array(analyser.frequencyBinCount);
+                isAudioInit = true;
+                visualizeLoop();
+            } catch (e) {
+                console.log("Web Audio API 初始化提示: ", e);
+            }
+        }
+
+        // 统一驱动背景光晕和顶部频谱条颠簸跳动
+        function visualizeLoop() {
+            requestAnimationFrame(visualizeLoop);
+
+            // 动态匹配 Canvas 实际渲染像素分辨率
+            if (canvas.width !== canvas.offsetWidth || canvas.height !== canvas.offsetHeight) {
+                canvas.width = canvas.offsetWidth;
+                canvas.height = canvas.offsetHeight;
+            }
+
+            canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (!analyser || audio.paused) return;
+
+            analyser.getByteFrequencyData(dataArray);
+            
+            // 1. 计算整体音量驱动背景光晕
+            let sum = 0;
+            for(let i = 0; i < dataArray.length; i++) {
+                sum += dataArray[i];
+            }
+            let average = sum / dataArray.length;
+
+            let scale1 = 1 + (average / 255) * 0.45;
+            let scale2 = 1 + (average / 255) * 0.30;
+
+            if (blob1 && blob2) {
+                blob1.style.transform = `scale(${scale1}) translate(${Math.sin(Date.now() / 1000) * 20}px, ${Math.cos(Date.now() / 1000) * 20}px)`;
+                blob2.style.transform = `scale(${scale2}) translate(${Math.cos(Date.now() / 800) * 25}px, ${Math.sin(Date.now() / 800) * 25}px)`;
+            }
+
+            // 2. 绘制进度条上方炫酷跳动的频谱柱状条
+            const barCount = 32; // 显示的频谱柱子数量
+            const barWidth = (canvas.width / barCount) - 3;
+            let x = 0;
+
+            const themeColor = getComputedStyle(document.documentElement).getPropertyValue('--theme-color').trim() || '#3b82f6';
+
+            for (let i = 0; i < barCount; i++) {
+                let barHeight = (dataArray[i] / 255) * canvas.height * 1.2;
+                if (barHeight < 4) barHeight = 4; // 保持最低微的起伏感
+
+                // 绘制带圆角的炫酷跃动柱
+                canvasCtx.fillStyle = themeColor;
+                canvasCtx.beginPath();
+                // 绘制圆角矩形柱状条
+                if (canvasCtx.roundRect) {
+                    canvasCtx.roundRect(x, canvas.height - barHeight, barWidth, barHeight, 4);
                 } else {
-                    roleEl.textContent = "已登录";
-                    roleEl.className = "text-xs opacity-50";
+                    canvasCtx.rect(x, canvas.height - barHeight, barWidth, barHeight);
                 }
+                canvasCtx.fill();
+
+                x += barWidth + 3;
+            }
+        }
+
+        function switchTab(tabId, btnElement) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+
+            document.querySelectorAll('aside nav button').forEach(btn => {
+                btn.classList.remove('theme-text', 'font-bold', 'bg-gray-200/50', 'dark:bg-gray-800/50', 'shadow-sm');
+                btn.classList.add('text-gray-600', 'dark:text-gray-400', 'font-medium');
+            });
+            btnElement.classList.add('theme-text', 'font-bold', 'bg-gray-200/50', 'dark:bg-gray-800/50', 'shadow-sm');
+            btnElement.classList.remove('text-gray-600', 'dark:text-gray-400', 'font-medium');
+        }
+
+        function openPlayerModal() { 
+            document.getElementById('playerModal').classList.add('show'); 
+        }
+        function closePlayerModal() { 
+            document.getElementById('playerModal').classList.remove('show'); 
+        }
+
+        function openAuthModal(mode) {
+            authMode = mode;
+            document.getElementById('modalTitle').textContent = mode === 'login' ? '登录账号' : '创建账号';
+            document.getElementById('modalSubmitBtn').textContent = mode === 'login' ? '登录' : '注册';
+            document.getElementById('modalUser').value = '';
+            document.getElementById('modalPass').value = '';
+            document.getElementById('authModal').classList.remove('hidden');
+        }
+        function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
+
+        function submitAuth() {
+            const u = document.getElementById('modalUser').value.trim();
+            const p = document.getElementById('modalPass').value.trim();
+            if(!u || !p) { alert('用户名和密码不能为空！'); return; }
+
+            if(authMode === 'register') {
+                localStorage.setItem('jueyuan_db_user', u);
+                localStorage.setItem('jueyuan_db_pass', p);
+                alert('账号创建成功！已自动为您登录。');
             } else {
-                document.getElementById('userName').textContent = "未登录";
-                roleEl.textContent = "点击管理账户";
-                roleEl.className = "text-xs opacity-50";
-                document.getElementById('authSection').classList.remove('hidden');
-                document.getElementById('userProfilePanel').classList.add('hidden');
+                const savedUser = localStorage.getItem('jueyuan_db_user');
+                const savedPass = localStorage.getItem('jueyuan_db_pass');
+                if(savedUser && (u !== savedUser || p !== savedPass)) { alert('账号或密码错误！'); return; }
+                localStorage.setItem('jueyuan_current_user', u);
             }
-        }
-
-        function handleRegister() {
-            const u = document.getElementById('authUsername').value.trim();
-            const p = document.getElementById('authPassword').value.trim();
-            const msg = document.getElementById('authMsg');
-            if (!u || !p) { msg.textContent = "用户名和密码不能为空"; return; }
-            
-            if (localStorage.getItem('jueyuan_user_' + u)) {
-                msg.textContent = "该用户名已存在，请直接登录";
-                return;
-            }
-            localStorage.setItem('jueyuan_user_' + u, p);
-            msg.style.color = "green";
-            msg.textContent = "注册成功！现在可以登录了";
-        }
-
-        function handleLogin() {
-            const u = document.getElementById('authUsername').value.trim();
-            const p = document.getElementById('authPassword').value.trim();
-            const msg = document.getElementById('authMsg');
-            msg.style.color = "red";
-
-            // 特权账户硬编码校验（如果本地没有，自动写入）
-            if (u === 'jueyuanhama') {
-                if (p === 'hyt123456789') {
-                    localStorage.setItem('jueyuan_user_jueyuanhama', 'hyt123456789');
-                } else {
-                    msg.textContent = "密码不正确";
-                    return;
-                }
-            }
-
-            const savedPassword = localStorage.getItem('jueyuan_user_' + u);
-            if (!savedPassword) {
-                msg.textContent = "用户不存在，请先注册";
-                return;
-            }
-            if (savedPassword !== p) {
-                msg.textContent = "密码不正确";
-                return;
-            }
-            
             localStorage.setItem('jueyuan_current_user', u);
-            msg.textContent = "";
-            initAuth();
+            updateUserUI(u);
+            closeAuthModal();
         }
 
-        function handleLogout() {
+        function logout() {
             localStorage.removeItem('jueyuan_current_user');
-            initAuth();
+            updateUserUI(null);
         }
 
-        initAuth();
+        function updateUserUI(username) {
+            const userNameEl = document.getElementById('userName');
+            const userBadgeEl = document.getElementById('userBadge');
+            const accountStatusText = document.getElementById('accountStatusText');
+            const authButtons = document.getElementById('authButtons');
 
-        // 进度条与时间更新
-        audio.addEventListener('timeupdate', () => {
-            if (audio.duration) {
-                progressBar.value = (audio.currentTime / audio.duration) * 100;
-                document.getElementById('currentTime').textContent = formatTime(audio.currentTime);
+            if(username) {
+                if(userNameEl) userNameEl.textContent = username;
+                if(userBadgeEl) {
+                    userBadgeEl.textContent = "SVIP 尊贵会员";
+                    userBadgeEl.classList.add('theme-text');
+                }
+                accountStatusText.textContent = `当前已登录：${username}`;
+                authButtons.innerHTML = `<button onclick="logout()" class="px-3.5 py-1.5 bg-red-500/10 text-red-500 rounded-xl text-xs font-medium active:scale-95">退出登录</button>`;
+            } else {
+                if(userNameEl) userNameEl.textContent = "未登录";
+                if(userBadgeEl) {
+                    userBadgeEl.textContent = "普通用户";
+                    userBadgeEl.classList.remove('theme-text');
+                }
+                accountStatusText.textContent = "当前未登录";
+                authButtons.innerHTML = `
+                    <button onclick="openAuthModal('login')" class="px-3.5 py-1.5 bg-gray-200 dark:bg-gray-800 rounded-xl text-xs font-medium active:scale-95 shadow-sm">登录</button>
+                    <button onclick="openAuthModal('register')" class="px-3.5 py-1.5 theme-bg text-white rounded-xl text-xs font-medium active:scale-95 shadow-sm">创建账号</button>
+                `;
             }
-        });
-        audio.addEventListener('loadedmetadata', () => {
-            document.getElementById('totalTime').textContent = formatTime(audio.duration);
-        });
-        progressBar.oninput = (e) => audio.currentTime = (e.target.value / 100) * audio.duration;
-
-        function loadSong(file, idx) {
-            currentIdx = idx;
-            document.getElementById('miniTitle').textContent = document.getElementById('fullTitle').textContent = file.name;
-            audio.src = URL.createObjectURL(file);
-            audio.play();
         }
 
-        // 文件导入与渲染
-        document.getElementById('folderInput').addEventListener('change', (e) => {
+        function setTheme(color) {
+            document.documentElement.style.setProperty('--theme-color', color);
+            localStorage.setItem('jueyuan_theme', color);
+            const badge = document.getElementById('userBadge');
+            if(badge && localStorage.getItem('jueyuan_current_user')) badge.classList.add('theme-text');
+            if (songs.length > 0) highlightCurrentSong();
+        }
+
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem('jueyuan_dark', 'light');
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem('jueyuan_dark', 'dark');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedTheme = localStorage.getItem('jueyuan_theme');
+            if (savedTheme) document.documentElement.style.setProperty('--theme-color', savedTheme);
+            const savedDark = localStorage.getItem('jueyuan_dark');
+            if (savedDark === 'light') document.documentElement.classList.remove('dark');
+            else document.documentElement.classList.add('dark');
+            const currentUser = localStorage.getItem('jueyuan_current_user');
+            if(currentUser) updateUserUI(currentUser);
+        });
+
+        fileInput.addEventListener('change', (e) => {
             songs = Array.from(e.target.files).filter(f => f.name.match(/\.(mp3|flac|m4a)$/i));
             filteredSongs = songs;
             renderPlaylist();
         });
 
-        function renderPlaylist() {
-            document.getElementById('playlist').innerHTML = filteredSongs.map((f) => {
-                const realIdx = songs.indexOf(f);
-                return `
-                    <div onclick="loadSong(songs[${realIdx}], ${realIdx})" class="flex items-center justify-between p-4 hover:bg-gray-100 dark:hover:bg-white/5 rounded-xl cursor-pointer transition">
-                        <span class="truncate font-medium">${f.name}</span>
-                        <i data-lucide="play" class="w-4 h-4 opacity-40"></i>
-                    </div>
-                `;
-            }).join('');
-            lucide.createIcons();
-        }
-
-        // 搜索功能实现
-        function handleSearch(keyword) {
-            const q = keyword.toLowerCase();
-            filteredSongs = songs.filter(f => f.name.toLowerCase().includes(q));
+        function handleSearch() {
+            const keyword = document.getElementById('searchInput').value.toLowerCase();
+            filteredSongs = songs.filter(f => f.name.toLowerCase().includes(keyword));
             renderPlaylist();
         }
 
-        // 播放状态同步
-        audio.onplay = audio.onpause = () => {
-            const isPlaying = !audio.paused;
-            document.querySelectorAll('.play-btn').forEach(btn => btn.innerHTML = isPlaying ? '<i data-lucide="pause"></i>' : '<i data-lucide="play"></i>');
-            lucide.createIcons();
-        };
-        document.querySelectorAll('.play-btn').forEach(btn => btn.onclick = (e) => { e.stopPropagation(); audio.paused ? audio.play() : audio.pause(); });
+        function renderPlaylist() {
+            const list = document.getElementById('playlist');
+            if (filteredSongs.length === 0) {
+                list.innerHTML = `<p class="text-gray-400 text-sm">没有找到支持的音频文件</p>`;
+                return;
+            }
+            list.innerHTML = filteredSongs.map((f, i) => `
+                <div onclick="playSong(${i})" id="song-item-${i}" class="p-3.5 bg-gray-50 dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm truncate cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-[0.99] transition-all shadow-sm">
+                    <span class="truncate">${f.name}</span>
+                </div>
+            `).join('');
+        }
 
-        document.getElementById('themeToggle').onclick = () => document.documentElement.classList.toggle('dark');
-        function showTab(id) { document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+        function highlightCurrentSong() {
+            document.querySelectorAll('[id^="song-item-"]').forEach(el => el.classList.remove('theme-text', 'font-bold'));
+            const activeItem = document.getElementById(`song-item-${currentIdx}`);
+            if(activeItem) activeItem.classList.add('theme-text', 'font-bold');
+        }
 
-        function toggleFullPlayer(show) {
-            const fullPlayer = document.getElementById('fullPlayer');
-            const miniPlayer = document.getElementById('miniPlayer');
-            if (show) {
-                fullPlayer.style.opacity = '1';
-                fullPlayer.style.pointerEvents = 'auto';
-                miniPlayer.style.display = 'none';
-            } else {
-                fullPlayer.style.opacity = '0';
-                fullPlayer.style.pointerEvents = 'none';
-                miniPlayer.style.display = 'flex';
+        function playSong(idx) {
+            currentIdx = idx;
+            const file = filteredSongs[idx];
+            songTitle.textContent = file.name;
+            detailSongTitle.textContent = file.name;
+            highlightCurrentSong();
+
+            audio.src = URL.createObjectURL(file);
+            
+            initAudioAnalyzer();
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            audio.play();
+            updatePlayStateUI(true);
+        }
+
+        function togglePlay() {
+            if (filteredSongs.length === 0) return;
+            
+            initAudioAnalyzer();
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            if (audio.paused) { 
+                audio.play(); 
+                updatePlayStateUI(true);
+            } else { 
+                audio.pause(); 
+                updatePlayStateUI(false);
             }
         }
 
-        function changeTrack(dir) { if(songs.length > 0) loadSong(songs[(currentIdx + dir + songs.length) % songs.length], (currentIdx + dir + songs.length) % songs.length); }
+        function updatePlayStateUI(isPlaying) {
+            const icon = isPlaying ? 'pause' : 'play';
+            playPauseBtn.innerHTML = `<i data-lucide="${icon}" class="w-5 h-5"></i>`;
+            document.getElementById('modalPlayIcon').setAttribute('data-lucide', icon);
+            lucide.createIcons();
+        }
+
+        function nextSong() {
+            if(filteredSongs.length > 0) playSong((currentIdx + 1) % filteredSongs.length);
+        }
+
+        function prevSong() {
+            if(filteredSongs.length > 0) playSong((currentIdx - 1 + filteredSongs.length) % filteredSongs.length);
+        }
+
+        playPauseBtn.onclick = togglePlay;
+
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = Math.floor(seconds % 60);
+            return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        audio.ontimeupdate = () => {
+            if (!isNaN(audio.duration)) {
+                totalTimeEl.textContent = formatTime(audio.duration);
+                currentTimeEl.textContent = formatTime(audio.currentTime);
+                if (!isDragging) {
+                    progressBar.value = (audio.currentTime / audio.duration) * 100;
+                }
+            }
+        };
+
+        progressBar.oninput = () => {
+            isDragging = true;
+            if (!isNaN(audio.duration)) {
+                const targetTime = (progressBar.value / 100) * audio.duration;
+                currentTimeEl.textContent = formatTime(targetTime);
+            }
+        };
+
+        progressBar.onchange = () => {
+            if (!isNaN(audio.duration)) {
+                audio.currentTime = (progressBar.value / 100) * audio.duration;
+            }
+            isDragging = false;
+        };
+
+        audio.onended = () => { nextSong(); };
     </script>
 </body>
 </html>
