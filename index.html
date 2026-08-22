@@ -16,33 +16,27 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
             -webkit-tap-highlight-color: transparent;
         }
-
         :root {
             --theme-color: #3b82f6;
             --radius-sm: 0.75rem;
             --radius-md: 1rem;
             --radius-lg: 1.25rem;
         }
-
         .theme-text { color: var(--theme-color) !important; }
         .theme-bg { background-color: var(--theme-color) !important; }
         .theme-border { border-color: var(--theme-color) !important; }
-
         input[type=range] {
             accent-color: var(--theme-color);
         }
-
         button,
         [onclick],
         input[type="range"] {
             transition: transform 0.14s cubic‑bezier(0.2,0,0.2,1), opacity 0.14s ease, background-color 0.18s ease;
         }
-
         button:active,
         [onclick]:not(aside):not(main):not(#playlist):active {
             transform: scale(0.96);
         }
-
         #playerModal {
             transition: transform 0.36s cubic‑bezier(0.16, 1, 0.3, 1), opacity 0.36s ease;
             transform: translateY(100%);
@@ -50,13 +44,11 @@
             pointer-events: none;
             z-index: 60;
         }
-
         #playerModal.show {
             transform: translateY(0);
             opacity: 1;
             pointer-events: auto;
         }
-
         /* 独立鼓点震动 */
         #detailCover {
             transition: transform 0.065s cubic‑bezier(0.15,0,0.2,1);
@@ -71,7 +63,6 @@
         .bg-blob-1,.bg-blob-2 {
             transition: transform 0.08s ease-out;
         }
-
         /* 滑块美化 */
         input[type="range"] {
             height: 6px;
@@ -96,7 +87,6 @@
             box-shadow:0 0 10px var(--theme-color);
             cursor:pointer;
         }
-
         /* 播放详情圆形控制按钮 细化 */
         .control-circle {
             width: 52px;
@@ -128,7 +118,6 @@
         .play-circle:active {
             transform: scale(0.91);
         }
-
         /* 布局适配 */
         @media (orientation: landscape) {
             #playerModal .landscape-flex-wrapper {
@@ -174,19 +163,16 @@
             #landscapeControls { display: none !important; }
             #portraitControls { display: flex !important; }
         }
-
         .submenu {
             overflow: hidden;
             transition: max-height 0.25s cubic‑bezier(0.2,0,0.2,1);
         }
         .submenu.collapsed { max-height: 0; }
         .submenu.expand { max-height: 420px; }
-
         .btn-locked {
             opacity:0.34;
             cursor:not-allowed;
         }
-
         html,body {
             height:100%;
             overflow:hidden;
@@ -200,7 +186,6 @@
         #playlist {
             padding-bottom:20px;
         }
-
         /* 卡片统一细化 */
         .ui-card {
             border-radius: var(--radius-lg);
@@ -229,10 +214,37 @@
             background: rgba(140,140,140,0.35);
             border-radius: 4px;
         }
+        /* ==========歌词样式【已修改：放大、加粗、荧光发光】========== */
+        .lyrics-panel{
+            height: 240px;
+            overflow-y:auto;
+            padding:0 8px;
+        }
+        .lyrics-panel::-webkit-scrollbar{width:3px;}
+        .lyrics-panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.2);border-radius:2px;}
+        .lyric-line{
+            text-align:center;
+            padding:10px 0;
+            color:rgba(255,255,255,0.45);
+            transition:all 0.22s ease;
+        }
+        .lyric-line.active-lyric{
+            color:#ffffff;
+            font-size:1.35rem;
+            font-weight:900;
+            text-shadow:
+                0 0 10px var(--theme-color),
+                0 0 20px var(--theme-color),
+                0 0 30px var(--theme-color),
+                0 0 40px var(--theme-color);
+        }
+        .view‑cover{display:block;}
+        .view‑lyric{display:none;}
+        .show‑lyric .view‑cover{display:none;}
+        .show‑lyric .view‑lyric{display:block;}
     </style>
 </head>
 <body class="bg-white dark:bg-black text-black dark:text-white h-screen overflow-hidden flex flex-col md:flex-row select-none">
-
     <!-- 左侧侧边栏 -->
     <aside class="order-2 md:order-1 w-full md:w-56 bg-gray-50/80 dark:bg-gray-900/80 backdrop-blur-md border-t md:border-t-0 md:border-r border-gray-200 dark:border-gray-800 flex md:flex-col justify-between p-3 md:p-4 shrink-0 z-30">
         <div class="flex md:flex-col justify-between md:space-y-6 w-full items-center md:items-stretch">
@@ -267,10 +279,9 @@
             </nav>
         </div>
         <div class="hidden md:block text-xs text-gray-400 px-2">
-            Music Player v1.9‑refine
+            Music Player v1.9‑lyric
         </div>
     </aside>
-
     <main class="order-1 md:order-2 flex-1 overflow-y-auto p-4 md:p-6 relative z-10">
         <!-- 音乐库 -->
         <div id="libraryTab" class="tab-content active space-y-4 md:space-y-6">
@@ -288,7 +299,6 @@
                 <p class="text-gray-400 text-sm">请点击右上角文件夹图标导入本地音乐文件夹...</p>
             </div>
         </div>
-
         <!-- 项目介绍【修复滚动】 -->
         <div id="introTab" class="tab-content space-y-6 max-w-2xl">
             <div class="ui-card p-5 md:p-6">
@@ -309,6 +319,7 @@
                             <ul class="list-disc pl-5 space-y-1 text-gray-700 dark:text-gray-300">
                                 <li>零广告、零追踪：没有任何多余的打扰，打开即听。</li>
                                 <li>支持 FLAC 与 MP3 格式：覆盖主流高品质无损与通用音频格式。</li>
+                                <li>本地LRC歌词自动匹配，同步滚动高亮歌词。</li>
                             </ul>
                         </div>
                         <div>
@@ -322,10 +333,9 @@
                     <h3 class="text-lg font-bold pt-2">🚀 如何使用</h3>
                     <ol class="list-decimal pl-5 space-y-1 text-gray-700 dark:text-gray-300">
                         <li>访问 jueyuanhama.github.io</li>
-                        <li>点击界面上的导入按钮，选择你本地的音乐文件。</li>
+                        <li>点击界面上的导入按钮，选择你本地的音乐文件夹（音乐与lrc歌词放同一个文件夹，文件名保持一致）。</li>
                         <li>享受音乐！</li>
                     </ol>
-
                     <!-- 免责段落 -->
                     <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4 text-gray-700 dark:text-gray-300">
                         <p>注意！本网站可能无法兼容一些手机或浏览器 请见谅 如果无法正常显示 请更换您的设备或者使用其他方法访问 本项目完全开源 支持在GitHub上面查看 本网站完全免费 没有任何需要充钱的内容 如果有发现充钱内容 请不要点击 本网站也没有广告 如果遇到广告也不要点击 否则后果自负 本网站不提供任何音源 所有音乐均来自用户 本网站不负任何责任</p>
@@ -333,7 +343,6 @@
                 </div>
             </div>
         </div>
-
         <!-- 设置页面 -->
         <div id="meTab" class="tab-content space-y-6">
             <h1 class="text-2xl font-bold tracking-tight">Me & Settings</h1>
@@ -390,26 +399,34 @@
             </div>
         </div>
     </main>
-
-    <!-- 播放详情弹窗 -->
+    <!-- 播放详情弹窗 增加歌词切换 -->
     <div id="playerModal" class="fixed inset-0 z-50 flex flex-col p-6 justify-between overflow-hidden bg-gray-900/40">
         <div class="absolute inset-0 -z-10 overflow-hidden pointer-events-none filter blur-[100px] opacity-50 dark:opacity-60">
             <div id="blob1" class="absolute top-1/3 left-1/4 w-80 h-80 rounded-full theme-bg bg-blob-1"></div>
             <div id="blob2" class="absolute bottom-1/3 right-1/4 w-96 h-96 rounded-full bg-purple-600 bg-blob-2"></div>
         </div>
         <div class="absolute inset-0 -z-20 bg-white/60 dark:bg-black/60 backdrop-blur-3xl"></div>
-
         <div class="flex justify-between items-center relative z-10 shrink-0">
             <button onclick="closePlayerModal()" class="p-2.5 bg-black/10 dark:bg-white/10 rounded-full hover:scale-105 active:scale-95 transition-transform shadow-sm">
                 <i data-lucide="chevron-down" class="w-6 h-6"></i>
             </button>
-            <h2 class="text-sm font-bold tracking-wider">正在播放</h2>
+            <div class="flex gap-2">
+                <button onclick="toggleLyricView()" class="px-3 py-1.5 rounded-full bg-white/10 text-white text-xs">切换歌词</button>
+            </div>
             <div class="w-10"></div>
         </div>
-
         <div class="landscape-flex-wrapper flex flex-col items-center space-y-6 my-auto max-w-sm mx-auto w-full relative z-10">
-            <div id="detailCover" class="landscape-cover w-56 h-56 md:w-64 md:h-64 rounded-2xl theme-bg flex items-center justify-center text-white shadow-2xl transition-transform duration-300 shrink-0">
-                <i data-lucide="music" class="w-20 h-20 md:w-24 md:h-24"></i>
+            <!-- 封面视图 -->
+            <div class="view‑cover w-full">
+                <div id="detailCover" class="landscape-cover w-56 h-56 md:w-64 md:h-64 rounded-2xl theme-bg flex items-center justify-center text-white shadow-2xl transition-transform duration-300 shrink-0 mx-auto">
+                    <i data-lucide="music" class="w-20 h-20 md:w-24 md:h-24"></i>
+                </div>
+            </div>
+            <!-- 歌词视图 -->
+            <div class="view‑lyric w-full">
+                <div id="lyricsBox" class="lyrics-panel">
+                    <div class="lyric-line">暂无歌词</div>
+                </div>
             </div>
             <div class="landscape-right-panel flex flex-col items-center space-y-6 w-full">
                 <div class="w-full space-y-3">
@@ -441,7 +458,6 @@
                 </div>
             </div>
         </div>
-
         <div id="portraitControls" class="flex justify-center items-center gap-8 pb-6 relative z-10 shrink-0">
             <button onclick="prevSong()" class="control-circle">
                 <i data-lucide="skip-back" class="w-6 h-6"></i>
@@ -454,7 +470,6 @@
             </button>
         </div>
     </div>
-
     <!-- 账号弹窗 -->
     <div id="authModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
         <div class="ui-card p-6 rounded-3xl w-80 space-y-4 shadow-2xl">
@@ -469,7 +484,6 @@
             </div>
         </div>
     </div>
-
     <!-- 底部播放条 -->
     <div id="playerBar" class="fixed bottom-14 md:bottom-0 w-full p-3 bg-gray-50/90 dark:bg-gray-900/90 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 flex items-center gap-4 z-40 shadow-lg">
         <div onclick="openPlayerModal()" class="flex items-center gap-3 flex-1 cursor-pointer overflow-hidden group">
@@ -482,7 +496,6 @@
             <i data-lucide="play" class="w-5 h-5"></i>
         </button>
     </div>
-
     <audio id="audio" crossorigin="anonymous">
     <script>
         lucide.createIcons();
@@ -575,15 +588,87 @@
         const playerModal = document.getElementById("playerModal");
         const canvas = document.getElementById('visualizerCanvas');
         const canvasCtx = canvas.getContext('2d');
+        const lyricsBox = document.getElementById('lyricsBox');
 
         let songs = [];
         let filteredSongs = [];
         let currentIdx = 0;
         let authMode = 'login';
         let isDragging = false;
+        let showLyricMode = false;
+        let lyricMap = {};
+        let currentLyricList = [];
+
+        // 防抖时间戳，修复闪屏
+        let lastLyricUpdateTime = 0;
+        const LYRIC_UPDATE_INTERVAL = 150;
+
+        function toggleLyricView(){
+            showLyricMode = !showLyricMode;
+            if(showLyricMode){
+                playerModal.classList.add("show‑lyric");
+            }else{
+                playerModal.classList.remove("show‑lyric");
+            }
+        }
+
+        function parseLrc(lrcText){
+            const lines = lrcText.split(/\r?\n/);
+            const result = [];
+            const timeReg = /\[(\d{2}):(\d{2})\.(\d{2,3})\]/;
+            for(let line of lines){
+                const match = line.match(timeReg);
+                if(!match) continue;
+                const min = parseInt(match[1]);
+                const sec = parseInt(match[2]);
+                const ms = parseInt(match[3]);
+                const time = min*60 + sec + ms/(match[3].length===2?100:1000);
+                let text = line.replace(timeReg,"").trim();
+                result.push({time, text});
+            }
+            result.sort((a,b)=>a.time-b.time);
+            return result;
+        }
+
+        // 【只在切歌的时候一次性渲染全部歌词DOM】
+        function renderAllLyricsOnce(){
+            lyricsBox.innerHTML = "";
+            if(!currentLyricList || currentLyricList.length===0){
+                lyricsBox.innerHTML = `<div class="lyric-line">暂无歌词</div>`;
+                return;
+            }
+            currentLyricList.forEach(item=>{
+                const div = document.createElement("div");
+                div.className = "lyric-line";
+                div.innerText = item.text;
+                lyricsBox.appendChild(div);
+            });
+        }
+
+        // 播放时：只修改class，不再innerHTML重绘，解决闪屏
+        function updateLyricUI(currentSec){
+            const now = performance.now();
+            if(now - lastLyricUpdateTime < LYRIC_UPDATE_INTERVAL) return;
+            lastLyricUpdateTime = now;
+
+            if(!currentLyricList || currentLyricList.length===0) return;
+
+            let activeIndex = 0;
+            for(let i=0;i<currentLyricList.length;i++){
+                if(currentSec >= currentLyricList[i].time){
+                    activeIndex = i;
+                }else break;
+            }
+            const linesDom = lyricsBox.querySelectorAll(".lyric-line");
+            linesDom.forEach(d=>d.classList.remove("active-lyric"));
+            if(linesDom[activeIndex]){
+                linesDom[activeIndex].classList.add("active-lyric");
+                linesDom[activeIndex].scrollIntoView({block:"center",behavior:"smooth"});
+            }
+        }
 
         function removeFileExtension(filename) {
-            return filename.replace(/\.(mp3|flac|m4a)$/i, '');
+            return filename.replace(/\.(mp3|flac|m4a|lrc)$/i, '');
         }
 
         let audioCtx, analyser, sourceNode, dataArray;
@@ -721,8 +806,20 @@
             localStorage.setItem('jueyuan_dark', document.documentElement.classList.contains('dark')?'dark':'light');
         }
 
-        fileInput.addEventListener('change',(e)=>{
-            songs = Array.from(e.target.files).filter(f=>f.name.match(/\.(mp3|flac|m4a)$/i));
+        fileInput.addEventListener('change',async (e)=>{
+            const fileList = Array.from(e.target.files);
+            lyricMap = {};
+            const audioFiles = [];
+            for(const f of fileList){
+                const baseName = removeFileExtension(f.name);
+                if(f.name.toLowerCase().endsWith(".lrc")){
+                    const text = await f.text();
+                    lyricMap[baseName] = parseLrc(text);
+                }else if(f.name.match(/\.(mp3|flac|m4a)$/i)){
+                    audioFiles.push(f);
+                }
+            }
+            songs = audioFiles;
             filteredSongs = songs;
             renderPlaylist();
         });
@@ -751,11 +848,17 @@
         function playSong(idx){
             currentIdx = idx;
             const file = filteredSongs[idx];
-            const name = removeFileExtension(file.name);
+            const baseName = removeFileExtension(file.name);
+            const name = baseName;
             songTitle.textContent = name;
             detailSongTitle.textContent = name;
             highlightCurrentSong();
             audio.src = URL.createObjectURL(file);
+
+            currentLyricList = lyricMap[baseName] ?? [];
+            //切歌一次性生成全部歌词DOM
+            renderAllLyricsOnce();
+
             initAudioAnalyzer();
             if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
             audio.play();
@@ -777,36 +880,35 @@
         }
         function nextSong(){ if(filteredSongs.length>0) playSong((currentIdx+1)%filteredSongs.length); }
         function prevSong(){ if(filteredSongs.length>0) playSong((currentIdx-1+filteredSongs.length)%filteredSongs.length); }
-        playPauseBtn.onclick = togglePlay;
 
         function formatTime(s){
-            const m = Math.floor(s/60);
-            const sec = Math.floor(s%60);
-            return `${m.toString().padStart(2,'0')}:${sec.toString().padStart(2,'0')}`;
+            const m=Math.floor(s/60);
+            const sec=Math.floor(s%60);
+            return String(m).padStart(2,'0')+":"+String(sec).padStart(2,'0');
         }
-        audio.ontimeupdate = ()=>{
-            if(!isNaN(audio.duration)){
-                totalTimeEl.textContent = formatTime(audio.duration);
-                currentTimeEl.textContent = formatTime(audio.currentTime);
-                if(!isDragging){
-                    progressBar.value = (audio.currentTime/audio.duration)*100;
-                }
-            }
-        };
-        progressBar.oninput = ()=>{
-            isDragging = true;
-            if(!isNaN(audio.duration)){
-                const t = (progressBar.value/100)*audio.duration;
-                currentTimeEl.textContent = formatTime(t);
-            }
-        };
-        progressBar.onchange = ()=>{
-            if(!isNaN(audio.duration)){
-                audio.currentTime = (progressBar.value/100)*audio.duration;
-            }
-            isDragging = false;
-        };
-        audio.onended = ()=> nextSong();
+        audio.addEventListener('timeupdate',()=>{
+            if(isDragging) return;
+            const pct = (audio.currentTime/audio.duration)*100||0;
+            progressBar.value = pct;
+            currentTimeEl.innerText = formatTime(audio.currentTime);
+            updateLyricUI(audio.currentTime);
+        });
+        audio.addEventListener('loadedmetadata',()=>{
+            totalTimeEl.innerText = formatTime(audio.duration||0);
+        });
+        audio.addEventListener('ended',()=>{
+            nextSong();
+        });
+        progressBar.addEventListener('mousedown',()=>isDragging=true);
+        progressBar.addEventListener('mouseup',(e)=>{
+            isDragging=false;
+            if(audio.duration) audio.currentTime = progressBar.value/100 * audio.duration;
+        });
+        progressBar.addEventListener('touchstart',()=>isDragging=true);
+        progressBar.addEventListener('touchend',()=>{
+            isDragging=false;
+            if(audio.duration) audio.currentTime = progressBar.value/100 * audio.duration;
+        });
     </script>
 </body>
 </html>
