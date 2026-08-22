@@ -6,6 +6,8 @@
 <title>JueyuanMusic</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
+<!-- 引入读取音频标签、内嵌封面库 -->
+<script src="https://unpkg.com/jsmediatags@3.9.7/dist/jsmediatags.min.js"></script>
 <script>
 tailwind.config = { darkMode: 'class' }
 </script>
@@ -50,19 +52,27 @@ button:active,
     pointer-events: auto;
 }
 #detailCover {
-    transition: none;
+    transition: transform 0.065s cubic‑bezier(0.15,0,0.2,1);
+    overflow:hidden;
+}
+#detailCoverImg{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:none;
+}
+#detailCoverIcon{
+    width:100%;height:100%;display:flex;align-items:center;justify-content:center;
 }
 #detailSongTitle {
-    transition: none;
+    transition: transform 0.08s cubic‑bezier(0.15,0,0.2,1);
 }
 #progressBarWrap {
-    transition: none;
+    transition: transform 0.08s cubic‑bezier(0.15,0,0.2,1);
     transform-origin: center center;
 }
 .bg-blob-1,.bg-blob-2 {
-    transition: none;
-    animation: none;
-    transform: none !important;
+    transition: transform 0.08s ease-out;
 }
 /* 滑块美化 */
 input[type="range"] {
@@ -278,7 +288,7 @@ main {
             </nav>
         </div>
         <div class="hidden md:block text-xs text-gray-400 px-2">
-            Music Player v1.9‑lyric
+            Music Player v1.9‑cover
         </div>
     </aside>
     <main class="order-1 md:order-2 flex-1 overflow-y-auto p-4 md:p-6 relative z-10">
@@ -316,7 +326,7 @@ main {
                             <ul class="list-disc pl-5 space-y-1 text-gray-700 dark:text-gray-300">
                                 <li>零广告、零追踪：没有任何多余的打扰，打开即听。</li>
                                 <li>支持 FLAC 与 MP3 格式：覆盖主流高品质无损与通用音频格式。</li>
-                                <li>本地LRC歌词自动匹配，同步滚动高亮歌词。</li>
+                                <li>本地LRC歌词自动匹配，同步滚动高亮歌词，读取音频内嵌封面。</li>
                             </ul>
                         </div>
                         <div>
@@ -411,8 +421,11 @@ main {
         </div>
         <div class="landscape-flex-wrapper flex flex-col items-center space-y-6 my-auto max-w-sm mx-auto w-full relative z-10">
             <div class="view‑cover w-full">
-                <div id="detailCover" class="landscape-cover w-56 h-56 md:w-64 md:h-64 rounded-2xl theme-bg flex items-center justify-center text-white shadow-2xl transition-transform duration-300 shrink-0 mx-auto">
-                    <i data-lucide="music" class="w-20 h-20 md:w-24 md:h-24"></i>
+                <div id="detailCover" class="landscape-cover w-56 h-56 md:w-64 md:h-64 rounded-2xl theme-bg shadow-2xl transition-transform duration-300 shrink-0 mx-auto">
+                    <img id="detailCoverImg" alt="cover">
+                    <div id="detailCoverIcon">
+                        <i data-lucide="music" class="w-20 h-20 md:w-24 md:h-24"></i>
+                    </div>
                 </div>
             </div>
             <div class="view‑lyric w-full">
@@ -575,6 +588,8 @@ const totalTimeEl = document.getElementById('totalTime');
 const blob1 = document.getElementById('blob1');
 const blob2 = document.getElementById('blob2');
 const detailCover = document.getElementById("detailCover");
+const detailCoverImg = document.getElementById("detailCoverImg");
+const detailCoverIcon = document.getElementById("detailCoverIcon");
 const playerModal = document.getElementById("playerModal");
 const canvas = document.getElementById('visualizerCanvas');
 const canvasCtx = canvas.getContext('2d');
@@ -684,22 +699,26 @@ function visualizeLoop() {
     canvasCtx.clearRect(0,0,canvas.width,canvas.height);
     if (analyser && !audio.paused && playerModal.classList.contains("show")) {
         analyser.getByteFrequencyData(dataArray);
-        // 【注释掉封面、标题、进度条、blob背景的音频驱动动画】
-        /*
         const bassRange = dataArray.slice(0,20);
         const bassAvg = bassRange.reduce((s,v)=>s+v,0)/bassRange.length;
         const midRange = dataArray.slice(20,60);
         const midAvg = midRange.reduce((s,v)=>s+v,0)/midRange.length;
+        const average = dataArray.reduce((s,v)=>s+v,0) / dataArray.length;
+
         detailCover.style.transform = `scale(${1 + (bassAvg / 255) * 0.10}) translateY(${(bassAvg / 255) * -14}px)`;
         detailSongTitle.style.transform = `scale(${1 + (midAvg / 255) * 0.06})`;
         progressBarWrap.style.transform = `scaleX(${1 + (bassAvg / 255) * 0.08})`;
+
         if (blob1 && blob2) {
             blob1.style.transform = `scale(${1 + (average / 255) * 0.45}) translate(${Math.sin(Date.now()/1000)*20}px, ${Math.cos(Date.now()/1000)*20}px)`;
             blob2.style.transform = `scale(${1 + (average / 255) * 0.30}) translate(${Math.cos(Date.now()/800)*25}px, ${Math.sin(Date.now()/800)*25}px)`;
         }
-        */
     }else{
-        // 静态，不做任何变换
+        detailCover.style.transform = "scale(1) translateY(0)";
+        detailSongTitle.style.transform = "scale(1)";
+        progressBarWrap.style.transform = "scaleX(1)";
+        if(blob1) blob1.style.transform="scale(1)";
+        if(blob2) blob2.style.transform="scale(1)";
     }
     if (!analyser || audio.paused) return;
     analyser.getByteFrequencyData(dataArray);
@@ -817,7 +836,8 @@ function highlightCurrentSong(){
     const item = document.getElementById(`song-item-${currentIdx}`);
     if(item) item.classList.add('theme-text','font-bold');
 }
-function playSong(idx){
+
+async function playSong(idx){
     currentIdx = idx;
     const file = filteredSongs[idx];
     const baseName = removeFileExtension(file.name);
@@ -826,6 +846,32 @@ function playSong(idx){
     detailSongTitle.textContent = name;
     highlightCurrentSong();
     audio.src = URL.createObjectURL(file);
+
+    //重置封面：先隐藏图片，显示音乐图标
+    detailCoverImg.style.display="none";
+    detailCoverIcon.style.display="flex";
+    detailCoverImg.src="";
+
+    //读取内嵌封面 jsmediatags
+    jsmediatags.read(file,{
+        onSuccess:function(tag){
+            if(tag.tags.picture){
+                const pic = tag.tags.picture;
+                let base64String = "";
+                for (let i=0;i<pic.data.length;i++) {
+                    base64String += String.fromCharCode(pic.data[i]);
+                }
+                const imgUrl = `data:${pic.format};base64,${window.btoa(base64String)}`;
+                detailCoverImg.src = imgUrl;
+                detailCoverImg.style.display="block";
+                detailCoverIcon.style.display="none";
+            }
+        },
+        onError:function(err){
+            //没有封面，保持图标
+        }
+    });
+
     currentLyricList = lyricMap[baseName] ?? [];
     renderAllLyricsOnce();
     initAudioAnalyzer();
@@ -833,6 +879,7 @@ function playSong(idx){
     audio.play();
     updatePlayStateUI(true);
 }
+
 function togglePlay(){
     if(filteredSongs.length===0) return;
     initAudioAnalyzer();
