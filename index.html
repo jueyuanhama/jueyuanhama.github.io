@@ -13,16 +13,14 @@
         .tab-content { display: none; }
         .active { display: block; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-
         /* 主题色变量 */
         :root {
-            --theme-color: #3b82f6; 
+            --theme-color: #3b82f6;
         }
         .theme-text { color: var(--theme-color) !important; }
         .theme-bg { background-color: var(--theme-color) !important; }
         .theme-border { border-color: var(--theme-color) !important; }
         input[type=range] { accent-color: var(--theme-color); }
-
         /* 触感缩放动画 */
         button, [onclick], input[type="range"] {
             transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.2s ease;
@@ -30,7 +28,6 @@
         button:active, [onclick]:not(aside):not(main):not(#playlist):active {
             transform: scale(0.96);
         }
-
         /* 详情播放页面动画 */
         #playerModal {
             transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
@@ -43,11 +40,21 @@
             opacity: 1;
             pointer-events: auto;
         }
-
+        /* 独立鼓点震动过渡：封面、标题 */
+        #detailCover {
+            transition: transform 0.06s ease-out;
+        }
+        #detailSongTitle {
+            transition: transform 0.08s ease-out;
+        }
+        /* 进度条外层容器做视觉缩放，input本体保持原样保证交互可用 */
+        #progressBarWrap {
+            transition: transform 0.08s ease-out;
+            transform-origin: center center;
+        }
         .bg-blob-1, .bg-blob-2 {
             transition: transform 0.08s ease-out;
         }
-
         /* ================= 完美的横屏与竖屏自适应布局 ================= */
         @media (orientation: landscape) {
             #playerModal .landscape-flex-wrapper {
@@ -83,7 +90,7 @@
             #playerModal #visualizerCanvas-container {
                 height: 4rem !important;
             }
-            #playerModal #progressBar {
+            #playerModal #progressBarWrap input {
                 height: 0.375rem !important;
             }
             #portraitControls {
@@ -93,7 +100,6 @@
                 display: flex !important;
             }
         }
-
         @media (orientation: portrait) {
             #landscapeControls {
                 display: none !important;
@@ -102,14 +108,31 @@
                 display: flex !important;
             }
         }
+        .submenu {
+            overflow: hidden;
+            transition: max-height 0.25s ease;
+        }
+        .submenu.collapsed {
+            max-height: 0;
+        }
+        .submenu.expand {
+            max-height: 400px;
+        }
+        .btn-locked{
+            opacity:0.35;
+            cursor:not-allowed;
+        }
+        html,body{
+            height:100%;
+            overflow:hidden;
+        }
     </style>
 </head>
 <body class="bg-white dark:bg-black text-black dark:text-white h-screen overflow-hidden flex flex-col md:flex-row select-none">
-
     <!-- 左侧菜单栏 -->
     <aside class="order-2 md:order-1 w-full md:w-56 bg-gray-50/80 dark:bg-gray-900/80 backdrop-blur-md border-t md:border-t-0 md:border-r border-gray-200 dark:border-gray-800 flex md:flex-col justify-between p-3 md:p-4 shrink-0 z-30">
         <div class="flex md:flex-col justify-between md:space-y-6 w-full items-center md:items-stretch">
-            
+
             <div class="hidden md:block pt-2 px-2 space-y-4">
                 <h1 class="text-xl font-extrabold tracking-wider theme-text">JueyuanMusic</h1>
                 <div class="flex items-center gap-3 pt-1">
@@ -122,15 +145,17 @@
                     </div>
                 </div>
             </div>
-
             <div class="md:hidden flex items-center gap-2 px-1">
                 <h1 class="text-base font-extrabold tracking-wider theme-text">JueyuanMusic</h1>
             </div>
-
             <nav class="flex md:flex-col space-x-2 md:space-x-0 md:space-y-1 md:pt-2 w-auto md:w-full justify-around md:justify-start">
                 <button onclick="switchTab('libraryTab', this)" id="navLibrary" class="flex-1 md:flex-none flex items-center justify-center md:justify-start gap-2 md:gap-3 px-3 py-2.5 rounded-xl text-xs md:text-sm font-bold theme-text bg-gray-200/50 dark:bg-gray-800/50 transition-colors shadow-sm">
                     <i data-lucide="music" class="w-4 h-4"></i>
                     <span>Library</span>
+                </button>
+                <button onclick="switchTab('introTab', this)" id="navIntro" class="flex-1 md:flex-none flex items-center justify-center md:justify-start gap-2 md:gap-3 px-3 py-2.5 rounded-xl text-xs md:text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-200/30 dark:hover:bg-gray-800/30 transition-colors">
+                    <i data-lucide="info" class="w-4 h-4"></i>
+                    <span>项目介绍</span>
                 </button>
                 <button onclick="switchTab('meTab', this)" id="navMe" class="flex-1 md:flex-none flex items-center justify-center md:justify-start gap-2 md:gap-3 px-3 py-2.5 rounded-xl text-xs md:text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-200/30 dark:hover:bg-gray-800/30 transition-colors">
                     <i data-lucide="settings" class="w-4 h-4"></i>
@@ -142,10 +167,9 @@
             Music Player v1.5
         </div>
     </aside>
-
     <!-- 右侧内容区域 -->
     <main class="order-1 md:order-2 flex-1 overflow-y-auto p-4 md:p-6 pb-28 md:pb-6 relative">
-        
+
         <!-- 1. 音乐库页面 (Library) -->
         <div id="libraryTab" class="tab-content active space-y-4 md:space-y-6">
             <div class="flex justify-between items-center gap-3">
@@ -163,10 +187,50 @@
             </div>
         </div>
 
+        <!-- 新增：项目介绍页面 -->
+        <div id="introTab" class="tab-content space-y-6 max-w-2xl">
+            <div class="space-y-4 text-sm md:text-base leading-relaxed">
+                <h2 class="text-xl md:text-2xl font-bold">🎵 JueyuanMusic - 回归纯粹的本地听歌体验</h2>
+                <p>JueyuanMusic 是一款专注于本地音乐播放的 Web 应用。在这个充斥着广告和复杂社交功能的时代，我们只想为你提供一方净土，让你安安静静地欣赏自己珍藏的音乐。无需联网，无需登录，打开浏览器即可享受纯粹的听歌体验。</p>
+
+                <h3 class="text-lg font-bold pt-2">✨ 核心特性</h3>
+
+                <div class="pl-2 space-y-3">
+                    <div>
+                        <div class="font-semibold">简洁扁平的视觉风格</div>
+                        <ul class="list-disc pl-5 space-y-1 text-gray-700 dark:text-gray-300">
+                            <li>采用扁平化设计风格，界面干净清爽，没有多余的装饰，让注意力回归音乐本身。</li>
+                            <li>深色主题搭配动态音频波形可视化，让每一次播放都看得见节奏。</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <div class="font-semibold">纯粹的播放内核</div>
+                        <ul class="list-disc pl-5 space-y-1 text-gray-700 dark:text-gray-300">
+                            <li>零广告、零追踪：没有任何多余的打扰，打开即听。</li>
+                            <li>支持 FLAC 与 MP3 格式：覆盖主流高品质无损与通用音频格式，满足日常听歌需求。</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <div class="font-semibold">轻量与跨平台</div>
+                        <ul class="list-disc pl-5 space-y-1 text-gray-700 dark:text-gray-300">
+                            <li>基于 Web 技术构建，无需安装庞大的客户端。</li>
+                            <li>部署简单，支持私有化部署，你的音乐数据完全掌握在自己手中。</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <h3 class="text-lg font-bold pt-2">🚀 如何使用</h3>
+                <ol class="list-decimal pl-5 space-y-1 text-gray-700 dark:text-gray-300">
+                    <li>访问 jueyuanhama.github.io</li>
+                    <li>点击界面上的导入按钮，选择你本地的音乐文件。</li>
+                    <li>享受音乐！</li>
+                </ol>
+            </div>
+        </div>
+
         <!-- 2. 我的 / 设置页面 (Me) -->
         <div id="meTab" class="tab-content space-y-6">
             <h1 class="text-2xl font-bold tracking-tight">Me & Settings</h1>
-
             <div class="space-y-4 max-w-md pt-2">
                 <div class="p-4 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl space-y-3 shadow-sm">
                     <div class="flex justify-between items-center">
@@ -180,7 +244,6 @@
                         </div>
                     </div>
                 </div>
-
                 <div class="p-4 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl space-y-3 shadow-sm">
                     <label class="text-sm font-semibold text-gray-600 dark:text-gray-400">主题色选择</label>
                     <div class="flex gap-4">
@@ -188,18 +251,43 @@
                         <button onclick="setTheme('#eab308')" class="w-10 h-10 rounded-full bg-yellow-500 hover:scale-105 active:scale-95 shadow-md transition-all"></button>
                         <button onclick="setTheme('#3b82f6')" class="w-10 h-10 rounded-full bg-blue-500 hover:scale-105 active:scale-95 shadow-md transition-all"></button>
                         <button onclick="setTheme('#22c55e')" class="w-10 h-10 rounded-full bg-green-500 hover:scale-105 active:scale-95 shadow-md transition-all"></button>
+                        <button id="goldThemeBtn" onclick="goldThemeClick()" class="w-10 h-10 rounded-full bg-[#d4af37] hover:scale-105 active:scale-95 shadow-md transition-all btn-locked"></button>
                     </div>
                 </div>
-
                 <div class="p-4 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl flex justify-between items-center shadow-sm">
                     <span class="text-sm font-semibold text-gray-600 dark:text-gray-400">深色模式 (Dark Mode)</span>
                     <button onclick="toggleDarkMode()" class="px-4 py-2 bg-gray-200 dark:bg-gray-800 rounded-xl text-sm font-medium hover:opacity-80 shadow-sm">切换</button>
                 </div>
+
+                <!-- 制作名单折叠二级菜单 -->
+                <div class="p-4 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-sm">
+                    <button onclick="toggleCreditSubmenu()" class="w-full flex justify-between items-center">
+                        <span class="text-sm font-semibold text-gray-600 dark:text-gray-400">制作名单</span>
+                        <i id="creditArrow" data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform"></i>
+                    </button>
+                    <div id="creditSubmenu" class="submenu collapsed pl-1 pt-3 space-y-2 text-sm text-gray-700 dark:text-gray-300">
+                        <div>开发者：jueyuanhama</div>
+                        <div>赞助者：丑龑</div>
+                        <div class="text-amber-600 dark:text-amber-400 font-medium">关注B站丑龑谢谢（广告）</div>
+                    </div>
+                </div>
+
+                <!-- 兑换码解锁二级菜单 -->
+                <div class="p-4 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-sm">
+                    <button onclick="toggleCodeSubmenu()" class="w-full flex justify-between items-center">
+                        <span class="text-sm font-semibold text-gray-600 dark:text-gray-400">兑换码解锁</span>
+                        <i id="codeArrow" data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform"></i>
+                    </button>
+                    <div id="codeSubmenu" class="submenu collapsed pl-1 pt-3 space-y-3 text-sm">
+                        <input id="redeemInput" type="text" placeholder="请输入兑换码" class="w-full px-3 py-2 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:outline-none">
+                        <button onclick="doRedeem()" class="w-full py-2 theme-bg text-white rounded-xl text-sm font-medium">确定</button>
+                        <div id="redeemTip" class="text-xs text-gray-500"></div>
+                    </div>
+                </div>
+
             </div>
         </div>
-
     </main>
-
     <!-- 3. 歌曲全屏详情播放界面 -->
     <div id="playerModal" class="fixed inset-0 z-50 flex flex-col p-6 justify-between overflow-hidden bg-gray-900/40">
         <!-- 动态律动流光模糊背景层 -->
@@ -217,35 +305,34 @@
             <h2 class="text-sm font-bold tracking-wider">正在播放</h2>
             <div class="w-10"></div>
         </div>
-        
+
         <!-- 中间主要内容区域 (支持横屏完美左右分栏) -->
         <div class="landscape-flex-wrapper flex flex-col items-center space-y-6 my-auto max-w-sm mx-auto w-full relative z-10">
             <!-- 歌曲封面 -->
             <div id="detailCover" class="landscape-cover w-56 h-56 md:w-64 md:h-64 rounded-2xl theme-bg flex items-center justify-center text-white shadow-2xl transition-transform duration-300 shrink-0">
                 <i data-lucide="music" class="w-20 h-20 md:w-24 md:h-24"></i>
             </div>
-
             <!-- 右侧面板 / 竖屏下方的文字与控件 -->
             <div class="landscape-right-panel flex flex-col items-center space-y-6 w-full">
-                
-                <!-- 频谱与进度条 -->
+
+                <!-- 频谱与进度条【重要：外层wrap做缩放，input本体不动】 -->
                 <div class="w-full space-y-3">
                     <div id="visualizerCanvas-container" class="w-full h-12 flex items-end justify-between px-1">
                         <canvas id="visualizerCanvas" class="w-full h-full"></canvas>
                     </div>
-                    <input type="range" id="progressBar" value="0" min="0" max="100" step="0.1" class="w-full h-1.5 bg-gray-300 dark:bg-gray-700 rounded-lg cursor-pointer">
+                    <div id="progressBarWrap">
+                        <input type="range" id="progressBar" value="0" min="0" max="100" step="0.1" class="w-full h-1.5 bg-gray-300 dark:bg-gray-700 rounded-lg cursor-pointer">
+                    </div>
                     <div class="flex justify-between text-xs text-gray-500 dark:text-gray-400 font-mono w-full">
                         <span id="currentTime">00:00</span>
                         <span id="totalTime">00:00</span>
                     </div>
                 </div>
-
                 <!-- 歌曲名称 -->
                 <div class="text-center space-y-1 px-2 w-full">
                     <h3 id="detailSongTitle" class="text-xl md:text-2xl font-black tracking-wide truncate">未播放歌曲</h3>
                     <p class="text-xs md:text-sm text-gray-400">JueyuanMusic 播放器</p>
                 </div>
-
                 <!-- 横屏控制按钮 -->
                 <div id="landscapeControls" class="hidden justify-center items-center gap-6 pt-1 w-full">
                     <button onclick="prevSong()" class="p-3 text-gray-700 dark:text-gray-200 hover:scale-110 active:scale-90 transition-transform">
@@ -260,7 +347,6 @@
                 </div>
             </div>
         </div>
-
         <!-- 竖屏底部控制按钮栏 -->
         <div id="portraitControls" class="flex justify-center items-center gap-8 pb-6 relative z-10 shrink-0">
             <button onclick="prevSong()" class="p-3 text-gray-700 dark:text-gray-200 hover:scale-110 active:scale-90 transition-transform">
@@ -274,7 +360,6 @@
             </button>
         </div>
     </div>
-
     <!-- 账号弹窗 -->
     <div id="authModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
         <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-6 rounded-3xl w-80 space-y-4 shadow-2xl">
@@ -289,7 +374,6 @@
             </div>
         </div>
     </div>
-
     <!-- 底部播放控制条 -->
     <div id="playerBar" class="fixed bottom-14 md:bottom-0 w-full p-3 bg-gray-50/90 dark:bg-gray-900/90 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 flex items-center gap-4 z-40 shadow-lg">
         <div onclick="openPlayerModal()" class="flex items-center gap-3 flex-1 cursor-pointer overflow-hidden group">
@@ -303,32 +387,84 @@
         </button>
     </div>
 
-    <audio id="audio" crossorigin="anonymous"></audio>
-
+    <audio id="audio" crossorigin="anonymous">
     <script>
         lucide.createIcons();
+        const GOLD_COLOR = "#d4af37";
+        const CORRECT_REDEEM_CODE = "jueyuan666";
 
-        const fileInput = document.getElementById('fileInput');
-        const audio = document.getElementById('audio');
-        const songTitle = document.getElementById('songTitle');
-        const detailSongTitle = document.getElementById('detailSongTitle');
-        const playPauseBtn = document.getElementById('playPauseBtn');
-        const progressBar = document.getElementById('progressBar');
-        const currentTimeEl = document.getElementById('currentTime');
-        const totalTimeEl = document.getElementById('totalTime');
-        const blob1 = document.getElementById('blob1');
-        const blob2 = document.getElementById('blob2');
-        
-        const canvas = document.getElementById('visualizerCanvas');
-        const canvasCtx = canvas.getContext('2d');
+        //制作名单折叠菜单
+        let creditOpen = false;
+        function toggleCreditSubmenu(){
+            creditOpen = !creditOpen;
+            const sub = document.getElementById("creditSubmenu");
+            const arrow = document.getElementById("creditArrow");
+            if(creditOpen){
+                sub.classList.remove("collapsed");
+                sub.classList.add("expand");
+                arrow.style.transform = "rotate(180deg)";
+            }else{
+                sub.classList.remove("expand");
+                sub.classList.add("collapsed");
+                arrow.style.transform = "rotate(0deg)";
+            }
+        }
 
-        let songs = [];
-        let filteredSongs = [];
-        let currentIdx = 0;
-        let authMode = 'login';
-        let isDragging = false;
+        //兑换码折叠菜单
+        let codeOpen = false;
+        function toggleCodeSubmenu(){
+            codeOpen = !codeOpen;
+            const sub = document.getElementById("codeSubmenu");
+            const arrow = document.getElementById("codeArrow");
+            if(codeOpen){
+                sub.classList.remove("collapsed");
+                sub.classList.add("expand");
+                arrow.style.transform = "rotate(180deg)";
+            }else{
+                sub.classList.remove("expand");
+                sub.classList.add("collapsed");
+                arrow.style.transform = "rotate(0deg)";
+            }
+        }
+
+        //金色主题点击处理
+        function goldThemeClick(){
+            const unlocked = localStorage.getItem("gold_theme_unlock") === "1";
+            if(!unlocked){
+                alert("该主题尚未解锁，请输入兑换码解锁！");
+                return;
+            }
+            setTheme(GOLD_COLOR);
+        }
+
+        //执行兑换
+        function doRedeem(){
+            const input = document.getElementById("redeemInput").value.trim();
+            const tipEl = document.getElementById("redeemTip");
+            if(input === CORRECT_REDEEM_CODE){
+                localStorage.setItem("gold_theme_unlock","1");
+                tipEl.innerText = "✅兑换成功！金色主题已解锁";
+                tipEl.className = "text-xs text-green-500";
+                refreshGoldThemeBtn();
+            }else{
+                tipEl.innerText = "❌兑换码错误";
+                tipEl.className = "text-xs text-red-500";
+            }
+        }
+
+        //刷新金色按钮锁定状态
+        function refreshGoldThemeBtn(){
+            const btn = document.getElementById("goldThemeBtn");
+            const unlocked = localStorage.getItem("gold_theme_unlock") === "1";
+            if(unlocked){
+                btn.classList.remove("btn-locked");
+            }else{
+                btn.classList.add("btn-locked");
+            }
+        }
 
         window.addEventListener('DOMContentLoaded', () => {
+            refreshGoldThemeBtn();
             const savedTheme = localStorage.getItem('jueyuan_theme');
             if (savedTheme) document.documentElement.style.setProperty('--theme-color', savedTheme);
             const savedDark = localStorage.getItem('jueyuan_dark');
@@ -338,14 +474,34 @@
             if(currentUser) updateUserUI(currentUser);
         });
 
+        const fileInput = document.getElementById('fileInput');
+        const audio = document.getElementById('audio');
+        const songTitle = document.getElementById('songTitle');
+        const detailSongTitle = document.getElementById('detailSongTitle');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const progressBar = document.getElementById('progressBar');
+        const progressBarWrap = document.getElementById('progressBarWrap');
+        const currentTimeEl = document.getElementById('currentTime');
+        const totalTimeEl = document.getElementById('totalTime');
+        const blob1 = document.getElementById('blob1');
+        const blob2 = document.getElementById('blob2');
+        const detailCover = document.getElementById("detailCover");
+        const playerModal = document.getElementById("playerModal");
+
+        const canvas = document.getElementById('visualizerCanvas');
+        const canvasCtx = canvas.getContext('2d');
+        let songs = [];
+        let filteredSongs = [];
+        let currentIdx = 0;
+        let authMode = 'login';
+        let isDragging = false;
+
         function removeFileExtension(filename) {
             return filename.replace(/\.(mp3|flac|m4a)$/i, '');
         }
-
-        // Web Audio API 频谱律动
+        // Web Audio API 频谱 + 独立元素鼓点震动【加大震动强度】
         let audioCtx, analyser, sourceNode, dataArray;
         let isAudioInit = false;
-
         function initAudioAnalyzer() {
             if (isAudioInit) return;
             try {
@@ -353,11 +509,12 @@
                 audioCtx = new AudioContext();
                 analyser = audioCtx.createAnalyser();
                 analyser.fftSize = 256;
-                
+                analyser.smoothingTimeConstant = 0.72;
+
                 sourceNode = audioCtx.createMediaElementSource(audio);
                 sourceNode.connect(analyser);
                 analyser.connect(audioCtx.destination);
-                
+
                 dataArray = new Uint8Array(analyser.frequencyBinCount);
                 isAudioInit = true;
                 visualizeLoop();
@@ -365,7 +522,6 @@
                 console.log("Audio API init error: ", e);
             }
         }
-
         function visualizeLoop() {
             requestAnimationFrame(visualizeLoop);
             if (canvas.width !== canvas.offsetWidth || canvas.height !== canvas.offsetHeight) {
@@ -373,26 +529,51 @@
                 canvas.height = canvas.offsetHeight;
             }
             canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
-            if (!analyser || audio.paused) return;
 
+            // 封面、标题、进度条各自独立鼓点震动【调大系数，震动更强】
+            if (analyser && !audio.paused && playerModal.classList.contains("show")) {
+                analyser.getByteFrequencyData(dataArray);
+                // 低频鼓点
+                const bassRange = dataArray.slice(0, 20);
+                const bassAvg = bassRange.reduce((s, v) => s + v, 0) / bassRange.length;
+                // 中频
+                const midRange = dataArray.slice(20, 60);
+                const midAvg = midRange.reduce((s, v) => s + v, 0) / midRange.length;
+
+                // 封面：缩放+向上弹跳【增强】
+                const coverScale = 1 + (bassAvg / 255) * 0.10;
+                const coverY = (bassAvg / 255) * -14;
+                detailCover.style.transform = `scale(${coverScale}) translateY(${coverY}px)`;
+
+                // 标题文字轻微缩放【增强】
+                const titleScale = 1 + (midAvg / 255) * 0.06;
+                detailSongTitle.style.transform = `scale(${titleScale})`;
+
+                // 进度条外层容器横向伸缩【增强】
+                const barScaleX = 1 + (bassAvg / 255) * 0.08;
+                progressBarWrap.style.transform = `scaleX(${barScaleX})`;
+            } else {
+                detailCover.style.transform = "scale(1) translateY(0)";
+                detailSongTitle.style.transform = "scale(1)";
+                progressBarWrap.style.transform = "scaleX(1)";
+            }
+
+            if (!analyser || audio.paused) return;
             analyser.getByteFrequencyData(dataArray);
             let sum = 0;
             for(let i = 0; i < dataArray.length; i++) { sum += dataArray[i]; }
             let average = sum / dataArray.length;
-
             let scale1 = 1 + (average / 255) * 0.45;
             let scale2 = 1 + (average / 255) * 0.30;
             if (blob1 && blob2) {
                 blob1.style.transform = `scale(${scale1}) translate(${Math.sin(Date.now() / 1000) * 20}px, ${Math.cos(Date.now() / 1000) * 20}px)`;
                 blob2.style.transform = `scale(${scale2}) translate(${Math.cos(Date.now() / 800) * 25}px, ${Math.sin(Date.now() / 800) * 25}px)`;
             }
-
             const barCount = 64;
             const gap = 2;
             const barWidth = (canvas.width / barCount) - gap;
             let x = 0;
             const themeColor = getComputedStyle(document.documentElement).getPropertyValue('--theme-color').trim() || '#3b82f6';
-
             for (let i = 0; i < barCount; i++) {
                 let barHeight = (dataArray[i] / 255) * canvas.height * 1.2;
                 if (barHeight < 3) barHeight = 3;
@@ -407,11 +588,9 @@
                 x += barWidth + gap;
             }
         }
-
         function switchTab(tabId, btnElement) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.getElementById(tabId).classList.add('active');
-
             document.querySelectorAll('aside nav button').forEach(btn => {
                 btn.classList.remove('theme-text', 'font-bold', 'bg-gray-200/50', 'dark:bg-gray-800/50', 'shadow-sm');
                 btn.classList.add('text-gray-600', 'dark:text-gray-400', 'font-medium');
@@ -419,10 +598,8 @@
             btnElement.classList.add('theme-text', 'font-bold', 'bg-gray-200/50', 'dark:bg-gray-800/50', 'shadow-sm');
             btnElement.classList.remove('text-gray-600', 'dark:text-gray-400', 'font-medium');
         }
-
         function openPlayerModal() { document.getElementById('playerModal').classList.add('show'); }
         function closePlayerModal() { document.getElementById('playerModal').classList.remove('show'); }
-
         function openAuthModal(mode) {
             authMode = mode;
             document.getElementById('modalTitle').textContent = mode === 'login' ? '登录账号' : '创建账号';
@@ -432,7 +609,6 @@
             document.getElementById('authModal').classList.remove('hidden');
         }
         function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
-
         function submitAuth() {
             const u = document.getElementById('modalUser').value.trim();
             const p = document.getElementById('modalPass').value.trim();
@@ -441,13 +617,11 @@
             updateUserUI(u);
             closeAuthModal();
         }
-
         function updateUserUI(username) {
             const userNameEl = document.getElementById('userName');
             const userBadgeEl = document.getElementById('userBadge');
             const accountStatusText = document.getElementById('accountStatusText');
             const authButtons = document.getElementById('authButtons');
-
             if(username) {
                 if(userNameEl) userNameEl.textContent = username;
                 if(userBadgeEl) {
@@ -458,18 +632,15 @@
                 authButtons.innerHTML = `<button onclick="logout()" class="px-3.5 py-1.5 bg-red-500/10 text-red-500 rounded-xl text-xs font-medium active:scale-95">退出登录</button>`;
             }
         }
-
         function logout() {
             localStorage.removeItem('jueyuan_current_user');
             location.reload();
         }
-
         function setTheme(color) {
             document.documentElement.style.setProperty('--theme-color', color);
             localStorage.setItem('jueyuan_theme', color);
             if (songs.length > 0) highlightCurrentSong();
         }
-
         function toggleDarkMode() {
             const html = document.documentElement;
             if (html.classList.contains('dark')) {
@@ -480,19 +651,16 @@
                 localStorage.setItem('jueyuan_dark', 'dark');
             }
         }
-
         fileInput.addEventListener('change', (e) => {
             songs = Array.from(e.target.files).filter(f => f.name.match(/\.(mp3|flac|m4a)$/i));
             filteredSongs = songs;
             renderPlaylist();
         });
-
         function handleSearch() {
             const keyword = document.getElementById('searchInput').value.toLowerCase();
             filteredSongs = songs.filter(f => f.name.toLowerCase().includes(keyword));
             renderPlaylist();
         }
-
         function renderPlaylist() {
             const list = document.getElementById('playlist');
             if (filteredSongs.length === 0) {
@@ -505,13 +673,11 @@
                 </div>
             `).join('');
         }
-
         function highlightCurrentSong() {
             document.querySelectorAll('[id^="song-item-"]').forEach(el => el.classList.remove('theme-text', 'font-bold'));
             const activeItem = document.getElementById(`song-item-${currentIdx}`);
             if(activeItem) activeItem.classList.add('theme-text', 'font-bold');
         }
-
         function playSong(idx) {
             currentIdx = idx;
             const file = filteredSongs[idx];
@@ -519,29 +685,24 @@
             songTitle.textContent = cleanName;
             detailSongTitle.textContent = cleanName;
             highlightCurrentSong();
-
             audio.src = URL.createObjectURL(file);
             initAudioAnalyzer();
             if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-
             audio.play();
             updatePlayStateUI(true);
         }
-
         function togglePlay() {
             if (filteredSongs.length === 0) return;
             initAudioAnalyzer();
             if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-
-            if (audio.paused) { 
-                audio.play(); 
+            if (audio.paused) {
+                audio.play();
                 updatePlayStateUI(true);
-            } else { 
-                audio.pause(); 
+            } else {
+                audio.pause();
                 updatePlayStateUI(false);
             }
         }
-
         function updatePlayStateUI(isPlaying) {
             const icon = isPlaying ? 'pause' : 'play';
             playPauseBtn.innerHTML = `<i data-lucide="${icon}" class="w-5 h-5"></i>`;
@@ -549,18 +710,14 @@
             document.getElementById('modalPlayIconLandscape').setAttribute('data-lucide', icon);
             lucide.createIcons();
         }
-
         function nextSong() { if(filteredSongs.length > 0) playSong((currentIdx + 1) % filteredSongs.length); }
         function prevSong() { if(filteredSongs.length > 0) playSong((currentIdx - 1 + filteredSongs.length) % filteredSongs.length); }
-
         playPauseBtn.onclick = togglePlay;
-
         function formatTime(seconds) {
             const m = Math.floor(seconds / 60);
             const s = Math.floor(seconds % 60);
             return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
         }
-
         audio.ontimeupdate = () => {
             if (!isNaN(audio.duration)) {
                 totalTimeEl.textContent = formatTime(audio.duration);
@@ -570,7 +727,6 @@
                 }
             }
         };
-
         progressBar.oninput = () => {
             isDragging = true;
             if (!isNaN(audio.duration)) {
@@ -578,14 +734,12 @@
                 currentTimeEl.textContent = formatTime(targetTime);
             }
         };
-
         progressBar.onchange = () => {
             if (!isNaN(audio.duration)) {
                 audio.currentTime = (progressBar.value / 100) * audio.duration;
             }
             isDragging = false;
         };
-
         audio.onended = () => { nextSong(); };
     </script>
 </body>
