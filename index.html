@@ -187,7 +187,6 @@ aside nav button:hover {
 #playerModal.show .modal-stagger:nth-child(1) { animation-delay: 0.05s; }
 #playerModal.show .modal-stagger:nth-child(2) { animation-delay: 0.12s; }
 #playerModal.show .modal-stagger:nth-child(3) { animation-delay: 0.19s; }
-#playerModal.show .modal-stagger:nth-child(4) { animation-delay: 0.26s; }
 @keyframes modalItemIn {
     from { opacity: 0; transform: translateY(16px) scale(0.97); }
     to { opacity: 1; transform: translateY(0) scale(1); }
@@ -236,13 +235,31 @@ aside nav button:hover {
     background-clip: text;
     -webkit-text-fill-color: transparent;
 }
-#progressBarWrap { width:100%; flex-shrink: 0 !important; }
-#progressBarWrap input {
-    width: 100%;
-    transition: height 0.2s ease, box-shadow 0.2s ease;
+#progressBarWrap {
+    width: 100% !important;
+    max-width: 100%;
+    flex-shrink: 0 !important;
+    min-width: 0;
+    display: block;
 }
-#progressBarWrap input:hover {
-    box-shadow: 0 0 12px color-mix(in srgb, var(--theme-color) 40%, transparent);
+#progressBarWrap input {
+    width: 100% !important;
+    display: block;
+}
+.landscape-right-panel {
+    min-width: 0 !important;
+    width: 100%;
+}
+.landscape-right-panel > div {
+    min-width: 0;
+    width: 100%;
+}
+#detailSongTitle {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
 }
 input[type="range"] {
     height: 5px;
@@ -401,6 +418,16 @@ main::-webkit-scrollbar-thumb {
 main::-webkit-scrollbar-thumb:hover {
     background: var(--theme-color);
 }
+#authModal {
+    transition: opacity 0.25s ease;
+}
+#authModal .auth-panel {
+    animation: authPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes authPop {
+    from { opacity: 0; transform: scale(0.9) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+}
 </style>
 </head>
 <body class="bg-white dark:bg-black text-black dark:text-white h-screen overflow-hidden flex flex-col md:flex-row select-none">
@@ -431,7 +458,7 @@ main::-webkit-scrollbar-thumb:hover {
                 </button>
             </nav>
         </div>
-        <div class="hidden md:block text-xs text-gray-400 px-2">Music Player v2.3‑fix</div>
+        <div class="hidden md:block text-xs text-gray-400 px-2">Music Player v2.5</div>
     </aside>
 
     <main class="order-1 md:order-2 flex-1 overflow-y-auto p-4 md:p-6 relative z-10">
@@ -474,8 +501,8 @@ main::-webkit-scrollbar-thumb:hover {
                     <div class="flex justify-between items-center">
                         <div><div class="text-sm font-semibold">账号管理</div><div class="text-xs text-gray-400 mt-0.5" id="accountStatusText">当前未登录</div></div>
                         <div id="authButtons" class="flex gap-2">
-                            <button onclick="openAuthModal('login')" class="px-3.5 py-1.5 bg-gray-200 dark:bg-gray-800 rounded-xl text-xs font-medium shadow-sm hover:scale-105">登录</button>
-                            <button onclick="openAuthModal('register')" class="px-3.5 py-1.5 theme-bg text-white rounded-xl text-xs font-medium shadow-sm hover:scale-105">创建账号</button>
+                            <button onclick="openAuthModal('login')" class="px-3.5 py-1.5 bg-gray-200 dark:bg-gray-800 rounded-xl text-xs font-medium shadow-sm hover:scale-105 transition-transform">登录</button>
+                            <button onclick="openAuthModal('register')" class="px-3.5 py-1.5 theme-bg text-white rounded-xl text-xs font-medium shadow-sm hover:scale-105 transition-transform">创建账号</button>
                         </div>
                     </div>
                 </div>
@@ -491,7 +518,7 @@ main::-webkit-scrollbar-thumb:hover {
                 </div>
                 <div class="ui-card p-4 flex justify-between items-center">
                     <span class="text-sm font-semibold text-gray-600 dark:text-gray-400">深色模式 (Dark Mode)</span>
-                    <button onclick="toggleDarkMode()" class="px-4 py-2 bg-gray-200 dark:bg-gray-800 rounded-xl text-sm font-medium hover:opacity-80 shadow-sm hover:scale-105">切换</button>
+                    <button onclick="toggleDarkMode()" class="px-4 py-2 bg-gray-200 dark:bg-gray-800 rounded-xl text-sm font-medium hover:opacity-80 shadow-sm hover:scale-105 transition-all">切换</button>
                 </div>
                 <div class="ui-card p-4">
                     <button onclick="toggleCreditSubmenu()" class="w-full flex justify-between items-center"><span class="text-sm font-semibold text-gray-600 dark:text-gray-400">制作名单</span><i id="creditArrow" data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform"></i></button>
@@ -582,6 +609,19 @@ main::-webkit-scrollbar-thumb:hover {
         </button>
     </div>
 
+    <div id="authModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div class="auth-panel bg-gray-900 border border-gray-700 rounded-2xl p-6 w-80 shadow-2xl">
+            <h3 id="authModalTitle" class="text-lg font-bold text-white mb-4 text-center">登录</h3>
+            <div class="space-y-3">
+                <input id="authUsername" type="text" placeholder="用户名" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white text-sm focus:outline-none focus:border-blue-500 transition-colors">
+                <input id="authPassword" type="password" placeholder="密码" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white text-sm focus:outline-none focus:border-blue-500 transition-colors">
+                <div id="authError" class="text-red-400 text-xs hidden"></div>
+                <button id="authSubmitBtn" onclick="submitAuth()" class="w-full py-2 theme-bg text-white rounded-lg text-sm font-medium hover:opacity-90 transition-opacity">登录</button>
+                <button onclick="closeAuthModal()" class="w-full py-2 bg-gray-800 text-gray-300 rounded-lg text-sm hover:bg-gray-700 transition-colors">取消</button>
+            </div>
+        </div>
+    </div>
+
     <audio id="audio" crossorigin="anonymous">
 
 <script>
@@ -624,6 +664,81 @@ function refreshGoldThemeBtn(){
     const unlocked = localStorage.getItem("gold_theme_unlock") === "1";
     if(unlocked) btn.classList.remove("btn-locked"); else btn.classList.add("btn-locked");
 }
+
+let authMode = 'login';
+function openAuthModal(mode) {
+    authMode = mode;
+    document.getElementById('authModalTitle').textContent = mode === 'login' ? '登录' : '注册';
+    document.getElementById('authSubmitBtn').textContent = mode === 'login' ? '登录' : '注册';
+    document.getElementById('authUsername').value = '';
+    document.getElementById('authPassword').value = '';
+    document.getElementById('authError').classList.add('hidden');
+    const modal = document.getElementById('authModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+function closeAuthModal() {
+    const modal = document.getElementById('authModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+function submitAuth() {
+    const username = document.getElementById('authUsername').value.trim();
+    const password = document.getElementById('authPassword').value.trim();
+    const errorEl = document.getElementById('authError');
+    if (!username || !password) {
+        errorEl.textContent = '用户名和密码不能为空';
+        errorEl.classList.remove('hidden');
+        return;
+    }
+    const users = JSON.parse(localStorage.getItem('jueyuan_users') || '[]');
+    if (authMode === 'register') {
+        if (users.find(u => u.username === username)) {
+            errorEl.textContent = '该用户名已被注册';
+            errorEl.classList.remove('hidden');
+            return;
+        }
+        users.push({ username, password });
+        localStorage.setItem('jueyuan_users', JSON.stringify(users));
+        localStorage.setItem('jueyuan_current_user', username);
+    } else {
+        const user = users.find(u => u.username === username && u.password === password);
+        if (!user) {
+            errorEl.textContent = '用户名或密码错误';
+            errorEl.classList.remove('hidden');
+            return;
+        }
+        localStorage.setItem('jueyuan_current_user', username);
+    }
+    updateUserUI(username);
+    closeAuthModal();
+}
+function updateUserUI(username) {
+    const userNameEl = document.getElementById('userName');
+    const userBadgeEl = document.getElementById('userBadge');
+    const accountStatusText = document.getElementById('accountStatusText');
+    const authButtons = document.getElementById('authButtons');
+    if (username) {
+        if (userNameEl) userNameEl.textContent = username;
+        if (userBadgeEl) userBadgeEl.textContent = 'SVIP 尊贵会员';
+        if (accountStatusText) accountStatusText.textContent = '当前已登录：' + username;
+        if (authButtons) {
+            authButtons.innerHTML = '<button onclick="logout()" class="px-3.5 py-1.5 bg-red-500/10 text-red-500 rounded-xl text-xs font-medium hover:scale-105 transition-transform">退出登录</button>';
+        }
+    } else {
+        if (userNameEl) userNameEl.textContent = '未登录';
+        if (userBadgeEl) userBadgeEl.textContent = '普通用户';
+        if (accountStatusText) accountStatusText.textContent = '当前未登录';
+        if (authButtons) {
+            authButtons.innerHTML = '<button onclick="openAuthModal(\'login\')" class="px-3.5 py-1.5 bg-gray-200 dark:bg-gray-800 rounded-xl text-xs font-medium shadow-sm hover:scale-105 transition-transform">登录</button><button onclick="openAuthModal(\'register\')" class="px-3.5 py-1.5 theme-bg text-white rounded-xl text-xs font-medium shadow-sm hover:scale-105 transition-transform">创建账号</button>';
+        }
+    }
+}
+function logout() {
+    localStorage.removeItem('jueyuan_current_user');
+    updateUserUI(null);
+}
+
 window.addEventListener('DOMContentLoaded', () => {
     refreshGoldThemeBtn();
     const savedTheme = localStorage.getItem('jueyuan_theme');
@@ -631,6 +746,8 @@ window.addEventListener('DOMContentLoaded', () => {
     const savedDark = localStorage.getItem('jueyuan_dark');
     if (savedDark === 'light') document.documentElement.classList.remove('dark');
     else document.documentElement.classList.add('dark');
+    const currentUser = localStorage.getItem('jueyuan_current_user');
+    if (currentUser) updateUserUI(currentUser);
 });
 
 const fileInput = document.getElementById('fileInput');
@@ -684,7 +801,7 @@ function parseLrc(lrcText){
 }
 function renderAllLyricsOnce(){
     lyricsBox.innerHTML = "";
-    if(!currentLyricList || currentLyricList.length===0){ lyricsBox.innerHTML = `<div class="lyric-line">暂无歌词</div>`; return; }
+    if(!currentLyricList || currentLyricList.length===0){ lyricsBox.innerHTML = '<div class="lyric-line">暂无歌词</div>'; return; }
     currentLyricList.forEach(item=>{
         const div = document.createElement("div");
         div.className = "lyric-line"; div.innerText = item.text;
@@ -704,7 +821,6 @@ function updateLyricUI(currentSec){
 }
 function removeFileExtension(filename) { return filename.replace(/\.(mp3|flac|m4a|lrc)$/i, ''); }
 
-// ========== Web Audio 处理链 ==========
 let audioCtx, analyser, sourceNode, dataArray;
 let isAudioInit = false;
 let gainDry, gainKaraoke, gainLowpass, gainImmersive, outputMerger;
@@ -723,13 +839,14 @@ function initAudioAnalyzer() {
         outputMerger = audioCtx.createGain();
         outputMerger.gain.value = 1;
 
-        // ===== 路径1：干声直通 =====
+        // 路径1：干声直通
         gainDry = audioCtx.createGain();
         gainDry.gain.value = 1;
         sourceNode.connect(gainDry);
         gainDry.connect(outputMerger);
 
-        // ===== 路径2：伴奏（消人声）L-R + 低频补回 =====
+        // ========== 路径2：伴奏消除（改进版） ==========
+        // L-R 中置消除 + 高通120Hz去低频相位浑浊 + 原始信号低通120Hz干净补回低频
         const splitterK = audioCtx.createChannelSplitter(2);
         sourceNode.connect(splitterK);
         const gainKL = audioCtx.createGain();
@@ -743,35 +860,46 @@ function initAudioAnalyzer() {
         gainKR.connect(mergerK, 0, 0);
         gainKL.connect(mergerK, 0, 1);
         gainKR.connect(mergerK, 0, 1);
+
+        // L-R 信号高通120Hz，去掉低频相位抵消导致的浑浊
+        const hpKaraoke = audioCtx.createBiquadFilter();
+        hpKaraoke.type = 'highpass';
+        hpKaraoke.frequency.value = 120;
+        hpKaraoke.Q.value = 0.7;
+        mergerK.connect(hpKaraoke);
+
+        // 中高频再做一个轻微的人声频段凹陷，进一步削弱残留人声
+        const notchKaraoke = audioCtx.createBiquadFilter();
+        notchKaraoke.type = 'peaking';
+        notchKaraoke.frequency.value = 1400;
+        notchKaraoke.Q.value = 0.6;
+        notchKaraoke.gain.value = -2.5;
+        hpKaraoke.connect(notchKaraoke);
+
         gainKaraoke = audioCtx.createGain();
         gainKaraoke.gain.value = 0;
-        mergerK.connect(gainKaraoke);
+        notchKaraoke.connect(gainKaraoke);
         gainKaraoke.connect(outputMerger);
 
-        const lowpass = audioCtx.createBiquadFilter();
-        lowpass.type = 'lowpass';
-        lowpass.frequency.value = 160;
-        lowpass.Q.value = 0.7;
-        sourceNode.connect(lowpass);
+        // 低频补回：原始信号低通120Hz，立体声保留，干净的贝斯/底鼓
+        const lpLow = audioCtx.createBiquadFilter();
+        lpLow.type = 'lowpass';
+        lpLow.frequency.value = 120;
+        lpLow.Q.value = 0.7;
+        sourceNode.connect(lpLow);
         gainLowpass = audioCtx.createGain();
         gainLowpass.gain.value = 0;
-        lowpass.connect(gainLowpass);
+        lpLow.connect(gainLowpass);
         gainLowpass.connect(outputMerger);
 
-        // ===== 路径3：身临其境（空间音频）=====
-        // 修复：gainImmersive 作为总音量控制干+湿整条路径，湿信号不再泄漏
+        // 路径3：身临其境
         pannerImmersive = audioCtx.createStereoPanner();
         pannerImmersive.pan.value = 0;
         sourceNode.connect(pannerImmersive);
-
         gainImmersive = audioCtx.createGain();
         gainImmersive.gain.value = 0;
         pannerImmersive.connect(gainImmersive);
-
-        // 干信号（经过总音量）
         gainImmersive.connect(outputMerger);
-
-        // 反馈延迟回路（湿信号，从总音量后分出，不再独立泄漏）
         const delayImmersive = audioCtx.createDelay(1.0);
         delayImmersive.delayTime.value = 0.2;
         const feedbackImmersive = audioCtx.createGain();
@@ -781,7 +909,6 @@ function initAudioAnalyzer() {
         const lpImmersive = audioCtx.createBiquadFilter();
         lpImmersive.type = 'lowpass';
         lpImmersive.frequency.value = 5500;
-
         gainImmersive.connect(delayImmersive);
         delayImmersive.connect(feedbackImmersive);
         feedbackImmersive.connect(delayImmersive);
@@ -789,7 +916,6 @@ function initAudioAnalyzer() {
         lpImmersive.connect(wetImmersive);
         wetImmersive.connect(outputMerger);
 
-        // 最终输出
         outputMerger.connect(analyser);
         analyser.connect(audioCtx.destination);
 
@@ -806,17 +932,13 @@ function initAudioAnalyzer() {
     } catch (e) { console.log("Audio API init error: ", e); }
 }
 
-// ========== 模式切换（修复：未初始化时也更新状态和按钮） ==========
 function setAudioMode(mode) {
-    // 始终先更新状态和按钮，保证点击有视觉反馈
     currentAudioMode = mode;
     updateAudioModeButtons();
-
     if (!isAudioInit) {
         pendingAudioMode = mode;
         return;
     }
-
     const now = audioCtx.currentTime;
     const fade = 0.2;
     [gainDry, gainKaraoke, gainLowpass, gainImmersive].forEach(g => {
@@ -829,9 +951,10 @@ function setAudioMode(mode) {
         gainLowpass.gain.linearRampToValueAtTime(0, now + fade);
         gainImmersive.gain.linearRampToValueAtTime(0, now + fade);
     } else if (mode === 'instrumental') {
+        // 伴奏：中高频满音量 + 低频补回0.8
         gainDry.gain.linearRampToValueAtTime(0, now + fade);
-        gainKaraoke.gain.linearRampToValueAtTime(0.9, now + fade);
-        gainLowpass.gain.linearRampToValueAtTime(0.7, now + fade);
+        gainKaraoke.gain.linearRampToValueAtTime(1.0, now + fade);
+        gainLowpass.gain.linearRampToValueAtTime(0.8, now + fade);
         gainImmersive.gain.linearRampToValueAtTime(0, now + fade);
     } else if (mode === 'immersive') {
         gainDry.gain.linearRampToValueAtTime(0, now + fade);
@@ -853,15 +976,12 @@ function updateAudioModeButtons() {
 
 function visualizeLoop() {
     requestAnimationFrame(visualizeLoop);
-
-    // 身临其境：自动左右缓慢摆动
     if (pannerImmersive && currentAudioMode === 'immersive') {
         const pan = Math.sin(Date.now() / 1000 * 0.22) * 0.75;
         pannerImmersive.pan.value = pan;
     } else if (pannerImmersive) {
         pannerImmersive.pan.value = 0;
     }
-
     if (canvas.width !== canvas.offsetWidth || canvas.height !== canvas.offsetHeight) {
         canvas.width = canvas.offsetWidth;
         canvas.height = canvas.offsetHeight;
@@ -954,7 +1074,7 @@ function handleSearch(){
 }
 function renderPlaylist(){
     const list = document.getElementById('playlist');
-    if(filteredSongs.length===0){ list.innerHTML = `<p class="text-gray-400 text-sm">没有找到支持的音频文件</p>`; return; }
+    if(filteredSongs.length===0){ list.innerHTML = '<p class="text-gray-400 text-sm">没有找到支持的音频文件</p>'; return; }
     list.innerHTML = filteredSongs.map((f,i)=>`
         <div onclick="playSong(${i})" id="song-item-${i}" class="p-3.5 ui-card text-sm truncate cursor-pointer">
             <span class="truncate">${removeFileExtension(f.name)}</span>
@@ -1052,11 +1172,6 @@ progressBar.addEventListener('mouseup',(e)=>{ isDragging=false; if(audio.duratio
 progressBar.addEventListener('touchstart',()=>isDragging=true);
 progressBar.addEventListener('touchend',()=>{ isDragging=false; if(audio.duration) audio.currentTime = (progressBar.value /100)*audio.duration; });
 function formatTime(s){ if(isNaN(s)) return "00:00"; const m = Math.floor(s / 60); const sec = Math.floor(s % 60); return String(m).padStart(2,'0')+":"+String(sec).padStart(2,'0'); }
-function openAuthModal(){}
-function closeAuthModal(){}
-function submitAuth(){}
-function updateUserUI(){}
-function logout(){}
 </script>
 </body>
 </html>
