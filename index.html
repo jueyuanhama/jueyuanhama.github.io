@@ -145,42 +145,35 @@ aside nav button:hover {
     0%, 100% { transform: translateY(-50%) scale(1); }
     50% { transform: translateY(-65%) scale(1.2); }
 }
+
+/* ========== 修复闪屏：背景改为静态深色渐变，流体光完全靠 blob 合成层 ========== */
 #playerModal {
     transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
     transform: translateY(100%);
     opacity: 0;
     pointer-events: none;
     z-index: 60;
-    background:
-        radial-gradient(ellipse 55% 45% at 12% 20%, var(--theme-color) 0%, transparent 55%),
-        radial-gradient(ellipse 50% 40% at 88% 80%, var(--cover-color, #1a1a2e) 0%, transparent 55%),
-        radial-gradient(ellipse 45% 40% at 50% 50%, color-mix(in srgb, var(--theme-color) 55%, var(--cover-color, #1a1a2e)) 0%, transparent 60%),
-        linear-gradient(135deg, #06060c 0%, #0e0e1a 50%, #08080f 100%);
-    background-size: 200% 200%, 200% 200%, 200% 200%, 100% 100%;
-    animation: fluidBg 14s ease-in-out infinite;
+    background: linear-gradient(135deg, #06060c 0%, #0e0e1a 50%, #08080f 100%);
 }
 #playerModal.show {
     transform: translateY(0);
     opacity: 1;
     pointer-events: auto;
 }
-@keyframes fluidBg {
-    0%, 100% { background-position: 0% 50%, 100% 50%, 50% 50%, 0 0; }
-    25% { background-position: 30% 70%, 70% 30%, 60% 40%, 0 0; }
-    50% { background-position: 100% 50%, 0% 50%, 40% 60%, 0 0; }
-    75% { background-position: 70% 30%, 30% 70%, 50% 50%, 0 0; }
-}
 .fluid-blob {
     position: absolute;
     border-radius: 50%;
-    filter: blur(55px);
-    opacity: 0.8;
+    filter: blur(60px);
+    opacity: 0.7;
     pointer-events: none;
     will-change: transform;
+    contain: layout paint;
+    transform: translateZ(0);
 }
-#blob1 { width: 20rem; height: 20rem; top: 8%; left: -8%; background: var(--theme-color); }
-#blob2 { width: 24rem; height: 24rem; bottom: 3%; right: -10%; background: var(--cover-color, #1a1a2e); }
-#blob3 { width: 14rem; height: 14rem; top: 42%; left: 32%; background: color-mix(in srgb, var(--theme-color) 60%, var(--cover-color, #1a1a2e)); opacity: 0.65; filter: blur(70px); }
+#blob1 { width: 22rem; height: 22rem; top: 5%; left: -10%; background: var(--theme-color); }
+#blob2 { width: 26rem; height: 26rem; bottom: 0%; right: -12%; background: var(--cover-color, #1a1a2e); }
+#blob3 { width: 16rem; height: 16rem; top: 40%; left: 30%; background: color-mix(in srgb, var(--theme-color) 55%, var(--cover-color, #1a1a2e)); opacity: 0.55; filter: blur(80px); }
+
 #playerModal.show .modal-stagger {
     animation: modalItemIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -217,6 +210,53 @@ aside nav button:hover {
     0%, 100% { box-shadow: 0 0 14px var(--theme-color), 0 0 4px var(--theme-color); }
     50% { box-shadow: 0 0 22px var(--theme-color), 0 0 8px var(--theme-color); }
 }
+
+/* ========== 详情页音效展开面板 ========== */
+.effect-panel {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease;
+    opacity: 0;
+    position: relative;
+    z-index: 10;
+}
+.effect-panel.open {
+    max-height: 180px;
+    opacity: 1;
+}
+.effect-panel-inner {
+    padding: 0.6rem 0 0.2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+.effect-item-btn {
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid rgba(255,255,255,0.15);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.effect-item-btn:hover {
+    background: rgba(255,255,255,0.2);
+    transform: translateY(-2px);
+}
+.effect-item-btn.active {
+    background: var(--theme-color);
+    border-color: var(--theme-color);
+    box-shadow: 0 0 14px var(--theme-color);
+}
+.effect-empty-tip {
+    color: rgba(255,255,255,0.45);
+    font-size: 13px;
+    padding: 0.5rem 0;
+}
+
 #detailCover {
     transition: transform 0.065s cubic-bezier(0.15,0,0.2,1), box-shadow 0.3s ease;
     overflow: hidden;
@@ -325,17 +365,128 @@ input[type="range"]::-moz-range-thumb {
 .play-circle:active {
     transform: scale(0.92);
 }
+
 @media (orientation: landscape) {
-    #playerModal .landscape-flex-wrapper { flex-direction: row !important; max-width: 960px !important; gap: 3.5rem !important; align-items: center !important; justify-content: center !important; margin-top: auto; margin-bottom: auto; }
-    #playerModal .landscape-cover { width: 17rem !important; height: 17rem !important; flex-shrink: 0; }
-    #playerModal .landscape-right-panel { display: flex !important; flex-direction: column !important; flex: 1 !important; align-items: flex-start !important; text-align: left !important; gap: 1.25rem !important; }
-    #playerModal .landscape-right-panel .text-center { text-align: left !important; padding: 0 !important; }
-    #playerModal #detailSongTitle { font-size: 1.75rem !important; line-height: 1.2 !important; }
-    #playerModal #visualizerCanvas-container { height: 4rem !important; }
+    #playerModal {
+        padding: 0.5rem 1.5rem !important;
+        justify-content: flex-start !important;
+    }
+    #playerModal > .modal-stagger:first-child {
+        margin-bottom: 0.2rem !important;
+        flex-shrink: 0;
+    }
+    #playerModal .close-btn {
+        padding: 0.7rem !important;
+    }
+    #playerModal .close-btn svg,
+    #playerModal .close-btn i {
+        width: 26px !important;
+        height: 26px !important;
+    }
+    #playerModal .mode-btn {
+        padding: 8px 18px !important;
+        font-size: 13px !important;
+    }
+    #playerModal .landscape-flex-wrapper { 
+        flex-direction: row !important; 
+        max-width: 100% !important; 
+        gap: 2.5rem !important; 
+        align-items: center !important; 
+        justify-content: flex-start !important; 
+        margin: 0 !important;
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+    #playerModal .landscape-cover { 
+        width: min(calc(100vh - 110px), 460px) !important; 
+        height: min(calc(100vh - 110px), 460px) !important; 
+        flex-shrink: 0; 
+        margin: 0 !important;
+    }
+    #playerModal .landscape-right-panel { 
+        display: flex !important; 
+        flex-direction: column !important; 
+        flex: 1 1 auto !important; 
+        max-width: none;
+        align-items: flex-start !important; 
+        text-align: left !important; 
+        gap: 0.85rem !important; 
+    }
+    #playerModal .landscape-right-panel .text-center { 
+        text-align: left !important; 
+        padding: 0 !important; 
+    }
+    #playerModal #detailSongTitle { 
+        font-size: 1.65rem !important; 
+        line-height: 1.3 !important; 
+    }
+    #playerModal .landscape-right-panel p {
+        font-size: 0.9rem !important;
+        margin: 0 !important;
+    }
+    #playerModal #visualizerCanvas-container { 
+        height: 3.5rem !important; 
+    }
+    #playerModal #progressBarWrap input {
+        height: 6px !important;
+    }
+    #playerModal #progressBarWrap input:hover {
+        height: 10px !important;
+    }
+    #playerModal #progressBarWrap input::-webkit-slider-thumb {
+        width: 20px !important;
+        height: 20px !important;
+    }
+    #playerModal .landscape-right-panel .text-xs {
+        font-size: 0.8rem !important;
+    }
+    #landscapeControls { 
+        display: flex !important; 
+        gap: 1.5rem !important;
+        padding-top: 0.3rem !important;
+        justify-content: flex-start !important;
+        width: auto !important;
+    }
+    #landscapeControls .control-circle {
+        width: 58px !important;
+        height: 58px !important;
+    }
+    #landscapeControls .control-circle svg,
+    #landscapeControls .control-circle i {
+        width: 24px !important;
+        height: 24px !important;
+    }
+    #landscapeControls .play-circle {
+        width: 78px !important;
+        height: 78px !important;
+    }
+    #landscapeControls .play-circle svg,
+    #landscapeControls .play-circle i {
+        width: 32px !important;
+        height: 32px !important;
+    }
     #portraitControls { display: none !important; }
-    #landscapeControls { display: flex !important; }
+    #playerModal .view‑lyric {
+        flex: 1 !important;
+        width: 100% !important;
+    }
+    #playerModal .lyrics-panel {
+        height: min(calc(100vh - 120px), 520px) !important;
+        max-height: none !important;
+    }
+    #playerModal .lyric-line {
+        font-size: 1.15rem !important;
+        padding: 14px 0 !important;
+    }
+    #playerModal .lyric-line.active-lyric {
+        font-size: 2.1rem !important;
+    }
 }
-@media (orientation: portrait) { #landscapeControls { display: none !important; } #portraitControls { display: flex !important; } }
+@media (orientation: portrait) { 
+    #landscapeControls { display: none !important; } 
+    #portraitControls { display: flex !important; } 
+}
+
 .submenu { overflow: hidden; transition: max-height 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .submenu.collapsed { max-height: 0; }
 .submenu.expand { max-height: 420px; }
@@ -428,6 +579,28 @@ main::-webkit-scrollbar-thumb:hover {
     from { opacity: 0; transform: scale(0.9) translateY(10px); }
     to { opacity: 1; transform: scale(1) translateY(0); }
 }
+.effect-card {
+    overflow: hidden;
+    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease;
+}
+.effect-card:hover {
+    transform: translateY(-4px) scale(1.02);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.35);
+}
+.effect-card-img {
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    position: relative;
+}
+.effect-card-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+}
+.effect-card:hover .effect-card-img img {
+    transform: scale(1.08);
+}
 </style>
 </head>
 <body class="bg-white dark:bg-black text-black dark:text-white h-screen overflow-hidden flex flex-col md:flex-row select-none">
@@ -446,19 +619,22 @@ main::-webkit-scrollbar-thumb:hover {
                 </div>
             </div>
             <div class="md:hidden flex items-center gap-2 px-1"><h1 class="text-base font-extrabold tracking-wider theme-text">JueyuanMusic</h1></div>
-            <nav class="flex md:flex-col space-x-2 md:space-x-0 md:space-y-1 md:pt-2 w-auto md:w-full justify-around md:justify-start">
-                <button onclick="switchTab('libraryTab', this)" id="navLibrary" class="flex-1 md:flex-none flex items-center justify-center md:justify-start gap-2 md:gap-3 px-3 py-2.5 rounded-xl text-xs md:text-sm font-bold theme-text bg-gray-200/50 dark:bg-gray-800/50 transition-colors shadow-sm">
+            <nav class="flex md:flex-col space-x-1 md:space-x-0 md:space-y-1 md:pt-2 w-auto md:w-full justify-around md:justify-start">
+                <button onclick="switchTab('libraryTab', this)" id="navLibrary" class="flex-1 md:flex-none flex items-center justify-center md:justify-start gap-1.5 md:gap-3 px-2 md:px-3 py-2.5 rounded-xl text-xs md:text-sm font-bold theme-text bg-gray-200/50 dark:bg-gray-800/50 transition-colors shadow-sm">
                     <i data-lucide="music" class="w-4 h-4"></i><span>Library</span>
                 </button>
-                <button onclick="switchTab('introTab', this)" id="navIntro" class="flex-1 md:flex-none flex items-center justify-center md:justify-start gap-2 md:gap-3 px-3 py-2.5 rounded-xl text-xs md:text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-200/30 dark:hover:bg-gray-800/30 transition-colors">
+                <button onclick="switchTab('effectMarketTab', this)" id="navEffectMarket" class="flex-1 md:flex-none flex items-center justify-center md:justify-start gap-1.5 md:gap-3 px-2 md:px-3 py-2.5 rounded-xl text-xs md:text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-200/30 dark:hover:bg-gray-800/30 transition-colors">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i><span>音效市场</span>
+                </button>
+                <button onclick="switchTab('introTab', this)" id="navIntro" class="flex-1 md:flex-none flex items-center justify-center md:justify-start gap-1.5 md:gap-3 px-2 md:px-3 py-2.5 rounded-xl text-xs md:text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-200/30 dark:hover:bg-gray-800/30 transition-colors">
                     <i data-lucide="info" class="w-4 h-4"></i><span>项目介绍</span>
                 </button>
-                <button onclick="switchTab('meTab', this)" id="navMe" class="flex-1 md:flex-none flex items-center justify-center md:justify-start gap-2 md:gap-3 px-3 py-2.5 rounded-xl text-xs md:text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-200/30 dark:hover:bg-gray-800/30 transition-colors">
+                <button onclick="switchTab('meTab', this)" id="navMe" class="flex-1 md:flex-none flex items-center justify-center md:justify-start gap-1.5 md:gap-3 px-2 md:px-3 py-2.5 rounded-xl text-xs md:text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-200/30 dark:hover:bg-gray-800/30 transition-colors">
                     <i data-lucide="settings" class="w-4 h-4"></i><span>Me</span>
                 </button>
             </nav>
         </div>
-        <div class="hidden md:block text-xs text-gray-400 px-2">Music Player v2.5</div>
+        <div class="hidden md:block text-xs text-gray-400 px-2">Music Player v3.1</div>
     </aside>
 
     <main class="order-1 md:order-2 flex-1 overflow-y-auto p-4 md:p-6 relative z-10">
@@ -476,6 +652,22 @@ main::-webkit-scrollbar-thumb:hover {
             <div id="playlist" class="space-y-2"><p class="text-gray-400 text-sm">请点击右上角文件夹图标导入本地音乐文件夹...</p></div>
         </div>
 
+        <div id="effectMarketTab" class="tab-content space-y-6">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight">音效市场</h1>
+                <p class="text-sm text-gray-500 mt-1">输入兑换码解锁全部专属音效，在播放详情页一键切换</p>
+            </div>
+            <div class="ui-card p-4 space-y-3">
+                <label class="text-sm font-semibold text-gray-600 dark:text-gray-400">兑换码解锁全部音效</label>
+                <div class="flex gap-2">
+                    <input id="effectRedeemInput" type="text" placeholder="请输入兑换码" class="flex-1 px-3 py-2 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:outline-none transition-all focus:shadow-[0_0_0_3px_rgba(59,130,246,0.25)]">
+                    <button onclick="redeemEffects()" class="px-5 py-2 theme-bg text-white rounded-xl text-sm font-medium hover:scale-[1.03] active:scale-95 transition-transform shadow-md">解锁</button>
+                </div>
+                <div id="effectRedeemTip" class="text-xs text-gray-500"></div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="effectCardsContainer"></div>
+        </div>
+
         <div id="introTab" class="tab-content space-y-6 max-w-2xl">
             <div class="ui-card p-5 md:p-6">
                 <div class="intro-scroll-box space-y-4 text-sm md:text-base leading-relaxed">
@@ -484,7 +676,7 @@ main::-webkit-scrollbar-thumb:hover {
                     <h3 class="text-lg font-bold pt-2">✨ 核心特性</h3>
                     <div class="pl-2 space-y-3">
                         <div><div class="font-semibold">简洁扁平的视觉风格</div><ul class="list-disc pl-5 space-y-1 text-gray-700 dark:text-gray-300"><li>采用扁平化设计风格，界面干净清爽，没有多余的装饰，让注意力回归音乐本身。</li><li>深色主题搭配动态音频波形可视化，让每一次播放都看得见节奏。</li></ul></div>
-                        <div><div class="font-semibold">纯粹的播放内核</div><ul class="list-disc pl-5 space-y-1 text-gray-700 dark:text-gray-300"><li>零广告、零追踪：没有任何多余的打扰，打开即听。</li><li>支持 FLAC 与 MP3 格式：覆盖主流高品质无损与通用音频格式。</li><li>本地LRC歌词自动匹配，同步滚动高亮歌词，读取音频内嵌封面。</li><li>纯前端伴奏消除与身临其境空间音频，一键切换。</li></ul></div>
+                        <div><div class="font-semibold">纯粹的播放内核</div><ul class="list-disc pl-5 space-y-1 text-gray-700 dark:text-gray-300"><li>零广告、零追踪：没有任何多余的打扰，打开即听。</li><li>支持 FLAC 与 MP3 格式：覆盖主流高品质无损与通用音频格式。</li><li>本地LRC歌词自动匹配，同步滚动高亮歌词，读取音频内嵌封面。</li><li>纯前端伴奏消除、身临其境空间音频、3D环绕、超级观感、KTV等多种音效。</li></ul></div>
                         <div><div class="font-semibold">轻量与跨平台</div><ul class="list-disc pl-5 space-y-1 text-gray-700 dark:text-gray-300"><li>基于 Web 技术构建，无需安装庞大客户端。</li><li>部署简单，支持私有化部署，你的音乐数据完全掌握在自己手中。</li></ul></div>
                     </div>
                     <h3 class="text-lg font-bold pt-2">🚀 如何使用</h3>
@@ -544,18 +736,24 @@ main::-webkit-scrollbar-thumb:hover {
             <div id="blob2" class="fluid-blob"></div>
             <div id="blob3" class="fluid-blob"></div>
         </div>
-        <div class="absolute inset-0 -z-20 bg-black/12 pointer-events-none"></div>
+        <div class="absolute inset-0 -z-20 bg-black/10 pointer-events-none"></div>
 
         <div class="flex justify-between items-center relative z-10 shrink-0 modal-stagger">
             <button onclick="closePlayerModal()" class="close-btn p-2.5 bg-black/20 dark:bg-white/10 rounded-full shadow-sm">
                 <i data-lucide="chevron-down" class="w-6 h-6"></i>
             </button>
-            <div class="flex gap-2 items-center">
+            <div class="flex gap-2 items-center flex-wrap justify-center">
                 <button onclick="toggleAudioMode('immersive')" id="btnImmersive" class="mode-btn">身临其境</button>
                 <button onclick="toggleAudioMode('instrumental')" id="btnInstrumental" class="mode-btn">伴奏</button>
+                <button onclick="toggleEffectPanel()" id="btnEffectToggle" class="mode-btn">音效</button>
                 <button onclick="toggleLyricView()" class="mode-btn">歌词</button>
             </div>
             <div class="w-10"></div>
+        </div>
+
+        <!-- 音效展开面板 -->
+        <div id="effectPanel" class="effect-panel">
+            <div id="effectListContainer" class="effect-panel-inner"></div>
         </div>
 
         <div class="landscape-flex-wrapper flex flex-col items-center space-y-6 my-auto max-w-sm mx-auto w-full relative z-10 modal-stagger">
@@ -628,6 +826,109 @@ main::-webkit-scrollbar-thumb:hover {
 lucide.createIcons();
 const GOLD_COLOR = "#d4af37";
 const CORRECT_REDEEM_CODE = "jueyuan666";
+const EFFECT_REDEEM_CODE = "jueyuannb666";
+
+const EFFECTS = [
+    {
+        id: 'surround3d',
+        name: '3D环绕',
+        desc: '纯立体声360°快速旋转，声音在耳边环绕穿梭，不掺杂任何其他效果',
+        image: 'https://aka.doubaocdn.com/s/OfzVm5pvrk'
+    },
+    {
+        id: 'superVisual',
+        name: '超级观感',
+        desc: '重低音+8dB增强 + 高频提亮 + 压缩器冲击，视觉波形同步放大1.5倍',
+        image: 'https://aka.doubaocdn.com/s/X7iM2U5br0'
+    },
+    {
+        id: 'ktv',
+        name: 'KTV',
+        desc: '混响回声 + 人声频段+4dB提升 + 轻微立体声展宽，模拟KTV包厢',
+        image: 'https://aka.doubaocdn.com/s/KXioypRzEK'
+    }
+];
+
+function getUnlockedEffects() {
+    if (localStorage.getItem('jueyuan_effects_unlocked') === '1') {
+        return EFFECTS.map(e => e.id);
+    }
+    return [];
+}
+function redeemEffects() {
+    const input = document.getElementById('effectRedeemInput').value.trim();
+    const tipEl = document.getElementById('effectRedeemTip');
+    if (input === EFFECT_REDEEM_CODE) {
+        localStorage.setItem('jueyuan_effects_unlocked', '1');
+        tipEl.textContent = '✅ 兑换成功！全部音效已解锁，前往播放详情页点击「音效」使用';
+        tipEl.className = 'text-xs text-green-400';
+        renderEffectCards();
+    } else {
+        tipEl.textContent = '❌ 兑换码错误，请检查后重试';
+        tipEl.className = 'text-xs text-red-400';
+    }
+}
+function renderEffectCards() {
+    const container = document.getElementById('effectCardsContainer');
+    if (!container) return;
+    const unlocked = getUnlockedEffects();
+    container.innerHTML = '';
+    EFFECTS.forEach(eff => {
+        const isUnlocked = unlocked.includes(eff.id);
+        const card = document.createElement('div');
+        card.className = 'ui-card effect-card';
+        card.innerHTML = `
+            <div class="effect-card-img">
+                <img src="${eff.image}" alt="${eff.name}" loading="lazy">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent"></div>
+                <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between">
+                    <h3 class="text-lg font-bold text-white drop-shadow-lg">${eff.name}</h3>
+                    <span class="text-xs px-2.5 py-1 rounded-full font-semibold ${isUnlocked ? 'bg-green-500/90 text-white' : 'bg-black/60 text-gray-200 backdrop-blur-sm'}">${isUnlocked ? '已解锁' : '未解锁'}</span>
+                </div>
+            </div>
+            <div class="p-4 space-y-3">
+                <p class="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">${eff.desc}</p>
+                <button class="w-full py-2.5 rounded-xl text-sm font-semibold ${isUnlocked ? 'bg-gray-200 dark:bg-gray-800 text-gray-400 cursor-default' : 'theme-bg text-white shadow-lg hover:scale-[1.02] active:scale-95 transition-transform'}" ${isUnlocked ? 'disabled' : 'onclick="document.getElementById(\'effectRedeemInput\').focus();window.scrollTo({top:0,behavior:\'smooth\'})"'}>${isUnlocked ? '已解锁' : '前往输入兑换码'}</button>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+// ========== 详情页音效展开面板 ==========
+function toggleEffectPanel() {
+    const panel = document.getElementById('effectPanel');
+    const btn = document.getElementById('btnEffectToggle');
+    panel.classList.toggle('open');
+    if (panel.classList.contains('open')) {
+        renderEffectPanel();
+        btn.classList.add('mode-active');
+    } else {
+        btn.classList.remove('mode-active');
+    }
+}
+function renderEffectPanel() {
+    const container = document.getElementById('effectListContainer');
+    if (!container) return;
+    const unlocked = getUnlockedEffects();
+    if (unlocked.length === 0) {
+        container.innerHTML = '<p class="effect-empty-tip">暂无音效，前往「音效市场」输入兑换码解锁</p>';
+        return;
+    }
+    container.innerHTML = '';
+    EFFECTS.forEach(eff => {
+        if (unlocked.includes(eff.id)) {
+            const btn = document.createElement('button');
+            btn.className = 'effect-item-btn' + (currentAudioMode === eff.id ? ' active' : '');
+            btn.textContent = eff.name;
+            btn.onclick = () => {
+                toggleAudioMode(eff.id);
+                renderEffectPanel();
+            };
+            container.appendChild(btn);
+        }
+    });
+}
 
 let creditOpen = false;
 function toggleCreditSubmenu(){
@@ -748,6 +1049,7 @@ window.addEventListener('DOMContentLoaded', () => {
     else document.documentElement.classList.add('dark');
     const currentUser = localStorage.getItem('jueyuan_current_user');
     if (currentUser) updateUserUI(currentUser);
+    renderEffectCards();
 });
 
 const fileInput = document.getElementById('fileInput');
@@ -778,6 +1080,7 @@ let lyricMap = {};
 let currentLyricList = [];
 let currentAudioMode = 'original';
 let pendingAudioMode = null;
+let canvasW = 0, canvasH = 0;
 
 function toggleLyricView(){
     showLyricMode = !showLyricMode;
@@ -825,6 +1128,7 @@ let audioCtx, analyser, sourceNode, dataArray;
 let isAudioInit = false;
 let gainDry, gainKaraoke, gainLowpass, gainImmersive, outputMerger;
 let pannerImmersive;
+let gain3d, panner3d, gainSuperVisual, gainKTV, pannerKTV;
 
 function initAudioAnalyzer() {
     if (isAudioInit) return;
@@ -839,14 +1143,12 @@ function initAudioAnalyzer() {
         outputMerger = audioCtx.createGain();
         outputMerger.gain.value = 1;
 
-        // 路径1：干声直通
         gainDry = audioCtx.createGain();
         gainDry.gain.value = 1;
         sourceNode.connect(gainDry);
         gainDry.connect(outputMerger);
 
-        // ========== 路径2：伴奏消除（改进版） ==========
-        // L-R 中置消除 + 高通120Hz去低频相位浑浊 + 原始信号低通120Hz干净补回低频
+        // 伴奏消除
         const splitterK = audioCtx.createChannelSplitter(2);
         sourceNode.connect(splitterK);
         const gainKL = audioCtx.createGain();
@@ -860,28 +1162,21 @@ function initAudioAnalyzer() {
         gainKR.connect(mergerK, 0, 0);
         gainKL.connect(mergerK, 0, 1);
         gainKR.connect(mergerK, 0, 1);
-
-        // L-R 信号高通120Hz，去掉低频相位抵消导致的浑浊
         const hpKaraoke = audioCtx.createBiquadFilter();
         hpKaraoke.type = 'highpass';
         hpKaraoke.frequency.value = 120;
         hpKaraoke.Q.value = 0.7;
         mergerK.connect(hpKaraoke);
-
-        // 中高频再做一个轻微的人声频段凹陷，进一步削弱残留人声
         const notchKaraoke = audioCtx.createBiquadFilter();
         notchKaraoke.type = 'peaking';
         notchKaraoke.frequency.value = 1400;
         notchKaraoke.Q.value = 0.6;
         notchKaraoke.gain.value = -2.5;
         hpKaraoke.connect(notchKaraoke);
-
         gainKaraoke = audioCtx.createGain();
         gainKaraoke.gain.value = 0;
         notchKaraoke.connect(gainKaraoke);
         gainKaraoke.connect(outputMerger);
-
-        // 低频补回：原始信号低通120Hz，立体声保留，干净的贝斯/底鼓
         const lpLow = audioCtx.createBiquadFilter();
         lpLow.type = 'lowpass';
         lpLow.frequency.value = 120;
@@ -892,7 +1187,7 @@ function initAudioAnalyzer() {
         lpLow.connect(gainLowpass);
         gainLowpass.connect(outputMerger);
 
-        // 路径3：身临其境
+        // 身临其境
         pannerImmersive = audioCtx.createStereoPanner();
         pannerImmersive.pan.value = 0;
         sourceNode.connect(pannerImmersive);
@@ -916,6 +1211,68 @@ function initAudioAnalyzer() {
         lpImmersive.connect(wetImmersive);
         wetImmersive.connect(outputMerger);
 
+        // ========== 3D环绕（纯净化：只有立体声旋转，无延迟无混响） ==========
+        panner3d = audioCtx.createStereoPanner();
+        panner3d.pan.value = 0;
+        sourceNode.connect(panner3d);
+        gain3d = audioCtx.createGain();
+        gain3d.gain.value = 0;
+        panner3d.connect(gain3d);
+        gain3d.connect(outputMerger);
+
+        // ========== 超级观感 ==========
+        const lpSV = audioCtx.createBiquadFilter();
+        lpSV.type = 'lowshelf';
+        lpSV.frequency.value = 80;
+        lpSV.gain.value = 8;
+        sourceNode.connect(lpSV);
+        const hpSV = audioCtx.createBiquadFilter();
+        hpSV.type = 'highshelf';
+        hpSV.frequency.value = 8000;
+        hpSV.gain.value = 5;
+        lpSV.connect(hpSV);
+        const compSV = audioCtx.createDynamicsCompressor();
+        compSV.threshold.value = -18;
+        compSV.knee.value = 24;
+        compSV.ratio.value = 4;
+        compSV.attack.value = 0.003;
+        compSV.release.value = 0.25;
+        hpSV.connect(compSV);
+        gainSuperVisual = audioCtx.createGain();
+        gainSuperVisual.gain.value = 0;
+        compSV.connect(gainSuperVisual);
+        gainSuperVisual.connect(outputMerger);
+
+        // ========== KTV ==========
+        const peakKTV = audioCtx.createBiquadFilter();
+        peakKTV.type = 'peaking';
+        peakKTV.frequency.value = 2000;
+        peakKTV.Q.value = 0.8;
+        peakKTV.gain.value = 4;
+        sourceNode.connect(peakKTV);
+        pannerKTV = audioCtx.createStereoPanner();
+        pannerKTV.pan.value = 0;
+        peakKTV.connect(pannerKTV);
+        gainKTV = audioCtx.createGain();
+        gainKTV.gain.value = 0;
+        pannerKTV.connect(gainKTV);
+        gainKTV.connect(outputMerger);
+        const delayKTV = audioCtx.createDelay(1.0);
+        delayKTV.delayTime.value = 0.18;
+        const fbKTV = audioCtx.createGain();
+        fbKTV.gain.value = 0.45;
+        const wetKTV = audioCtx.createGain();
+        wetKTV.gain.value = 0.55;
+        const lpKTV = audioCtx.createBiquadFilter();
+        lpKTV.type = 'lowpass';
+        lpKTV.frequency.value = 7000;
+        gainKTV.connect(delayKTV);
+        delayKTV.connect(fbKTV);
+        fbKTV.connect(delayKTV);
+        delayKTV.connect(lpKTV);
+        lpKTV.connect(wetKTV);
+        wetKTV.connect(outputMerger);
+
         outputMerger.connect(analyser);
         analyser.connect(audioCtx.destination);
 
@@ -934,91 +1291,111 @@ function initAudioAnalyzer() {
 
 function setAudioMode(mode) {
     currentAudioMode = mode;
-    updateAudioModeButtons();
+    updateModeButtons();
     if (!isAudioInit) {
         pendingAudioMode = mode;
         return;
     }
     const now = audioCtx.currentTime;
     const fade = 0.2;
-    [gainDry, gainKaraoke, gainLowpass, gainImmersive].forEach(g => {
+    const allGains = [gainDry, gainKaraoke, gainLowpass, gainImmersive, gain3d, gainSuperVisual, gainKTV];
+    allGains.forEach(g => {
+        if (!g) return;
         try { g.gain.cancelScheduledValues(now); } catch(e){}
         g.gain.setValueAtTime(g.gain.value, now);
+        g.gain.linearRampToValueAtTime(0, now + fade);
     });
+
     if (mode === 'original') {
         gainDry.gain.linearRampToValueAtTime(1, now + fade);
-        gainKaraoke.gain.linearRampToValueAtTime(0, now + fade);
-        gainLowpass.gain.linearRampToValueAtTime(0, now + fade);
-        gainImmersive.gain.linearRampToValueAtTime(0, now + fade);
     } else if (mode === 'instrumental') {
-        // 伴奏：中高频满音量 + 低频补回0.8
-        gainDry.gain.linearRampToValueAtTime(0, now + fade);
         gainKaraoke.gain.linearRampToValueAtTime(1.0, now + fade);
         gainLowpass.gain.linearRampToValueAtTime(0.8, now + fade);
-        gainImmersive.gain.linearRampToValueAtTime(0, now + fade);
     } else if (mode === 'immersive') {
-        gainDry.gain.linearRampToValueAtTime(0, now + fade);
-        gainKaraoke.gain.linearRampToValueAtTime(0, now + fade);
-        gainLowpass.gain.linearRampToValueAtTime(0, now + fade);
         gainImmersive.gain.linearRampToValueAtTime(1, now + fade);
+    } else if (mode === 'surround3d') {
+        gain3d.gain.linearRampToValueAtTime(1, now + fade);
+    } else if (mode === 'superVisual') {
+        gainSuperVisual.gain.linearRampToValueAtTime(1, now + fade);
+    } else if (mode === 'ktv') {
+        gainKTV.gain.linearRampToValueAtTime(1, now + fade);
     }
 }
 function toggleAudioMode(mode) {
     if (currentAudioMode === mode) setAudioMode('original');
     else setAudioMode(mode);
 }
-function updateAudioModeButtons() {
-    const btnImmersive = document.getElementById('btnImmersive');
-    const btnInstrumental = document.getElementById('btnInstrumental');
-    if (btnImmersive) btnImmersive.classList.toggle('mode-active', currentAudioMode === 'immersive');
-    if (btnInstrumental) btnInstrumental.classList.toggle('mode-active', currentAudioMode === 'instrumental');
+function updateModeButtons() {
+    const allBtns = [
+        { id: 'btnImmersive', mode: 'immersive' },
+        { id: 'btnInstrumental', mode: 'instrumental' }
+    ];
+    EFFECTS.forEach(eff => {
+        allBtns.push({ id: 'btnEffect_' + eff.id, mode: eff.id });
+    });
+    allBtns.forEach(({id, mode}) => {
+        const btn = document.getElementById(id);
+        if (btn) btn.classList.toggle('mode-active', currentAudioMode === mode);
+    });
 }
 
+// ========== 修复闪屏：可视化循环优化 ==========
+let lastCanvasCheck = 0;
 function visualizeLoop() {
     requestAnimationFrame(visualizeLoop);
-    if (pannerImmersive && currentAudioMode === 'immersive') {
-        const pan = Math.sin(Date.now() / 1000 * 0.22) * 0.75;
-        pannerImmersive.pan.value = pan;
-    } else if (pannerImmersive) {
-        pannerImmersive.pan.value = 0;
-    }
-    if (canvas.width !== canvas.offsetWidth || canvas.height !== canvas.offsetHeight) {
-        canvas.width = canvas.offsetWidth;
-        canvas.height = canvas.offsetHeight;
+
+    // 弹窗未打开时完全跳过所有DOM操作
+    if (!playerModal.classList.contains("show")) return;
+
+    // panner 控制
+    if (pannerImmersive) pannerImmersive.pan.value = currentAudioMode === 'immersive' ? Math.sin(Date.now() / 1000 * 0.22) * 0.75 : 0;
+    if (panner3d) panner3d.pan.value = currentAudioMode === 'surround3d' ? Math.sin(Date.now() / 1000 * 0.5) * 0.9 : 0;
+    if (pannerKTV) pannerKTV.pan.value = currentAudioMode === 'ktv' ? Math.sin(Date.now() / 1000 * 0.15) * 0.3 : 0;
+
+    // canvas 尺寸检查节流（每500ms检查一次）
+    const now = Date.now();
+    if (now - lastCanvasCheck > 500) {
+        if (canvas.width !== canvas.offsetWidth || canvas.height !== canvas.offsetHeight) {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+        }
+        lastCanvasCheck = now;
     }
     canvasCtx.clearRect(0,0,canvas.width,canvas.height);
-    const t = Date.now() / 1000;
-    const flow1x = Math.sin(t * 0.4) * 50; const flow1y = Math.cos(t * 0.3) * 40;
-    const flow2x = Math.cos(t * 0.35) * 55; const flow2y = Math.sin(t * 0.45) * 45;
-    const flow3x = Math.sin(t * 0.5 + 1) * 35; const flow3y = Math.cos(t * 0.4 + 2) * 30;
-    if (analyser && !audio.paused && playerModal.classList.contains("show")) {
+
+    const t = now / 1000;
+    // blob 流体运动（纯 transform，合成层，不触发重绘）
+    const flow1x = Math.sin(t * 0.4) * 50, flow1y = Math.cos(t * 0.3) * 40;
+    const flow2x = Math.cos(t * 0.35) * 55, flow2y = Math.sin(t * 0.45) * 45;
+    const flow3x = Math.sin(t * 0.5 + 1) * 35, flow3y = Math.cos(t * 0.4 + 2) * 30;
+
+    if (analyser && !audio.paused) {
         analyser.getByteFrequencyData(dataArray);
-        const bassRange = dataArray.slice(0,20);
-        const bassAvg = bassRange.reduce((s,v)=>s+v,0)/bassRange.length;
-        const midRange = dataArray.slice(20,60);
-        const midAvg = midRange.reduce((s,v)=>s+v,0)/midRange.length;
+        const bassAvg = dataArray.slice(0,20).reduce((s,v)=>s+v,0)/20;
+        const midAvg = dataArray.slice(20,60).reduce((s,v)=>s+v,0)/40;
         const average = dataArray.reduce((s,v)=>s+v,0) / dataArray.length;
-        const bassN = bassAvg / 255; const midN = midAvg / 255; const avgN = average / 255;
+        const bassN = bassAvg / 255, midN = midAvg / 255, avgN = average / 255;
         detailCover.style.transform = `scale(${1 + bassN * 0.10}) translateY(${bassN * -14}px)`;
         detailSongTitle.style.transform = `scale(${1 + midN * 0.06})`;
-        if (blob1) blob1.style.transform = `translate(${flow1x}px, ${flow1y}px) scale(${1 + avgN * 0.5})`;
-        if (blob2) blob2.style.transform = `translate(${flow2x}px, ${flow2y}px) scale(${1 + bassN * 0.55})`;
-        if (blob3) blob3.style.transform = `translate(${flow3x}px, ${flow3y}px) scale(${1 + midN * 0.4})`;
+        blob1.style.transform = `translate(${flow1x}px, ${flow1y}px) scale(${1 + avgN * 0.5})`;
+        blob2.style.transform = `translate(${flow2x}px, ${flow2y}px) scale(${1 + bassN * 0.55})`;
+        blob3.style.transform = `translate(${flow3x}px, ${flow3y}px) scale(${1 + midN * 0.4})`;
     } else {
-        detailCover.style.transform = "scale(1) translateY(0)";
-        detailSongTitle.style.transform = "scale(1)";
-        if (blob1) blob1.style.transform = `translate(${flow1x}px, ${flow1y}px) scale(1)`;
-        if (blob2) blob2.style.transform = `translate(${flow2x}px, ${flow2y}px) scale(1)`;
-        if (blob3) blob3.style.transform = `translate(${flow3x}px, ${flow3y}px) scale(1)`;
+        // 暂停时只更新 blob 缓慢漂移，不更新 cover/title transform
+        blob1.style.transform = `translate(${flow1x}px, ${flow1y}px) scale(1)`;
+        blob2.style.transform = `translate(${flow2x}px, ${flow2y}px) scale(1)`;
+        blob3.style.transform = `translate(${flow3x}px, ${flow3y}px) scale(1)`;
     }
+
     if (!analyser || audio.paused) return;
     analyser.getByteFrequencyData(dataArray);
-    const barCount = 64; const gap = 2;
+    const barCount = 64, gap = 2;
     const barWidth = (canvas.width / barCount) - gap;
-    let x=0;
+    let x = 0;
+    const visMult = currentAudioMode === 'superVisual' ? 1.5 : 1.2;
     const themeColor = getComputedStyle(document.documentElement).getPropertyValue('--theme-color').trim()||'#3b82f6';
     for(let i=0;i<barCount;i++){
-        let barHeight = (dataArray[i]/255)*canvas.height*1.2;
+        let barHeight = (dataArray[i]/255)*canvas.height*visMult;
         if(barHeight<3) barHeight=3;
         canvasCtx.fillStyle = themeColor;
         canvasCtx.beginPath();
@@ -1040,7 +1417,14 @@ function switchTab(tabId, btnElement) {
     btnElement.classList.remove('text-gray-600','dark:text-gray-400','font-medium');
 }
 function openPlayerModal(){ document.getElementById('playerModal').classList.add('show'); }
-function closePlayerModal(){ document.getElementById('playerModal').classList.remove('show'); }
+function closePlayerModal(){
+    document.getElementById('playerModal').classList.remove('show');
+    // 关闭时收起音效面板
+    const ep = document.getElementById('effectPanel');
+    if (ep) ep.classList.remove('open');
+    const bet = document.getElementById('btnEffectToggle');
+    if (bet) bet.classList.remove('mode-active');
+}
 function setTheme(color){
     document.documentElement.style.setProperty('--theme-color',color);
     localStorage.setItem('jueyuan_theme',color);
