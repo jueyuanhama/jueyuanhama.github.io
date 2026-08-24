@@ -420,8 +420,8 @@ input[type="range"]::-moz-range-thumb {
         font-size: 0.9rem !important;
         margin: 0 !important;
     }
-    #playerModal #visualizerCanvas-container { 
-        height: 3.5rem !important; 
+    #playerModal #waveContainer { 
+        height: 5rem !important; 
     }
     #playerModal #progressBarWrap input {
         height: 6px !important;
@@ -596,6 +596,52 @@ main::-webkit-scrollbar-thumb:hover {
 .effect-card:hover .effect-card-img img {
     transform: scale(1.08);
 }
+/* ========== 波浪音谱 + 自定义可拖动进度条 ========== */
+#waveContainer { position: relative; width: 100%; }
+#waveCanvas { display: block; width: 100%; height: 100%; }
+#customProgressWrap {
+    position: relative;
+    width: 100%;
+    height: 28px;
+    cursor: pointer;
+    z-index: 10;
+}
+.cp-track {
+    position: absolute;
+    top: 50%; left: 0; right: 0;
+    height: 3px;
+    background: rgba(255,255,255,0.18);
+    border-radius: 999px;
+    transform: translateY(-50%);
+    transition: height 0.18s ease;
+}
+#customProgressWrap:hover .cp-track { height: 5px; }
+.cp-fill {
+    position: absolute;
+    top: 50%; left: 0;
+    height: 3px;
+    background: var(--theme-color);
+    border-radius: 999px;
+    transform: translateY(-50%);
+    width: 0;
+    box-shadow: 0 0 8px var(--theme-color);
+    transition: height 0.18s ease;
+}
+#customProgressWrap:hover .cp-fill { height: 5px; }
+.cp-thumb {
+    position: absolute;
+    top: 50%; left: 0;
+    width: 16px; height: 16px;
+    background: #fff;
+    border: 3px solid var(--theme-color);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    cursor: grab;
+    box-shadow: 0 0 10px var(--theme-color);
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+}
+.cp-thumb:active { cursor: grabbing; transform: translate(-50%, -50%) scale(1.2); }
+#customProgressWrap:hover .cp-thumb { transform: translate(-50%, -50%) scale(1.35); box-shadow: 0 0 18px var(--theme-color); }
 </style>
 </head>
 <body class="bg-white dark:bg-black text-black dark:text-white h-screen overflow-hidden flex flex-col md:flex-row select-none">
@@ -754,11 +800,15 @@ main::-webkit-scrollbar-thumb:hover {
                 <div id="lyricsBox" class="lyrics-panel"><div class="lyric-line">暂无歌词</div></div>
             </div>
             <div class="landscape-right-panel flex flex-col items-center space-y-6 w-full">
-                <div class="w-full space-y-3">
-                    <div id="visualizerCanvas-container" class="w-full h-12 flex items-end justify-between px-1">
-                        <canvas id="visualizerCanvas" class="w-full h-full"></canvas>
+                <div class="w-full space-y-2">
+                    <div id="waveContainer" class="w-full h-24 md:h-28">
+                        <canvas id="waveCanvas"></canvas>
                     </div>
-                    <div id="progressBarWrap"><input type="range" id="progressBar" value="0" min="0" max="100" step="0.1"></div>
+                    <div id="customProgressWrap">
+                        <div class="cp-track"></div>
+                        <div class="cp-fill" id="progressFill"></div>
+                        <div class="cp-thumb" id="progressThumb"></div>
+                    </div>
                     <div class="flex justify-between text-xs text-gray-300 font-mono w-full">
                         <span id="currentTime">00:00</span><span id="totalTime">00:00</span>
                     </div>
@@ -1032,7 +1082,6 @@ const audio = document.getElementById('audio');
 const songTitle = document.getElementById('songTitle');
 const detailSongTitle = document.getElementById('detailSongTitle');
 const playPauseBtn = document.getElementById('playPauseBtn');
-const progressBar = document.getElementById('progressBar');
 const currentTimeEl = document.getElementById('currentTime');
 const totalTimeEl = document.getElementById('totalTime');
 const blob1 = document.getElementById('blob1');
@@ -1042,8 +1091,11 @@ const detailCover = document.getElementById("detailCover");
 const detailCoverImg = document.getElementById("detailCoverImg");
 const detailCoverIcon = document.getElementById("detailCoverIcon");
 const playerModal = document.getElementById("playerModal");
-const canvas = document.getElementById('visualizerCanvas');
-const canvasCtx = canvas.getContext('2d');
+const waveCanvas = document.getElementById('waveCanvas');
+const waveCtx = waveCanvas.getContext('2d');
+const progressFill = document.getElementById('progressFill');
+const progressThumb = document.getElementById('progressThumb');
+const customProgressWrap = document.getElementById('customProgressWrap');
 const lyricsBox = document.getElementById('lyricsBox');
 let songs = [];
 let filteredSongs = [];
@@ -1300,27 +1352,23 @@ function updateModeButtons() {
 let lastCanvasCheck = 0;
 function visualizeLoop() {
     requestAnimationFrame(visualizeLoop);
-    // 弹窗未打开时完全跳过所有DOM操作
     if (!playerModal.classList.contains("show")) return;
-    // panner 控制
     if (pannerImmersive) pannerImmersive.pan.value = currentAudioMode === 'immersive' ? Math.sin(Date.now() / 1000 * 0.22) * 0.75 : 0;
     if (panner3d) panner3d.pan.value = currentAudioMode === 'surround3d' ? Math.sin(Date.now() / 1000 * 0.5) * 0.9 : 0;
     if (pannerKTV) pannerKTV.pan.value = currentAudioMode === 'ktv' ? Math.sin(Date.now() / 1000 * 0.15) * 0.3 : 0;
-    // canvas 尺寸检查节流（每500ms检查一次）
     const now = Date.now();
     if (now - lastCanvasCheck > 500) {
-        if (canvas.width !== canvas.offsetWidth || canvas.height !== canvas.offsetHeight) {
-            canvas.width = canvas.offsetWidth;
-            canvas.height = canvas.offsetHeight;
+        if (waveCanvas.width !== waveCanvas.offsetWidth || waveCanvas.height !== waveCanvas.offsetHeight) {
+            waveCanvas.width = waveCanvas.offsetWidth;
+            waveCanvas.height = waveCanvas.offsetHeight;
         }
         lastCanvasCheck = now;
     }
-    canvasCtx.clearRect(0,0,canvas.width,canvas.height);
     const t = now / 1000;
-    // blob 流体运动（纯 transform，合成层，不触发重绘）
     const flow1x = Math.sin(t * 0.4) * 50, flow1y = Math.cos(t * 0.3) * 40;
     const flow2x = Math.cos(t * 0.35) * 55, flow2y = Math.sin(t * 0.45) * 45;
     const flow3x = Math.sin(t * 0.5 + 1) * 35, flow3y = Math.cos(t * 0.4 + 2) * 30;
+    const themeColor = getComputedStyle(document.documentElement).getPropertyValue('--theme-color').trim()||'#3b82f6';
     if (analyser && !audio.paused) {
         analyser.getByteFrequencyData(dataArray);
         const bassAvg = dataArray.slice(0,20).reduce((s,v)=>s+v,0)/20;
@@ -1333,28 +1381,70 @@ function visualizeLoop() {
         blob2.style.transform = `translate(${flow2x}px, ${flow2y}px) scale(${1 + bassN * 0.55})`;
         blob3.style.transform = `translate(${flow3x}px, ${flow3y}px) scale(${1 + midN * 0.4})`;
     } else {
-        // 暂停时只更新 blob 缓慢漂移，不更新 cover/title transform
         blob1.style.transform = `translate(${flow1x}px, ${flow1y}px) scale(1)`;
         blob2.style.transform = `translate(${flow2x}px, ${flow2y}px) scale(1)`;
         blob3.style.transform = `translate(${flow3x}px, ${flow3y}px) scale(1)`;
     }
-    if (!analyser || audio.paused) return;
-    analyser.getByteFrequencyData(dataArray);
-    const barCount = 64, gap = 2;
-    const barWidth = (canvas.width / barCount) - gap;
-    let x = 0;
-    const visMult = currentAudioMode === 'superVisual' ? 1.5 : 1.2;
-    const themeColor = getComputedStyle(document.documentElement).getPropertyValue('--theme-color').trim()||'#3b82f6';
-    for(let i=0;i<barCount;i++){
-        let barHeight = (dataArray[i]/255)*canvas.height*visMult;
-        if(barHeight<3) barHeight=3;
-        canvasCtx.fillStyle = themeColor;
-        canvasCtx.beginPath();
-        if(canvasCtx.roundRect) canvasCtx.roundRect(x, canvas.height-barHeight, barWidth, barHeight, 2);
-        else canvasCtx.rect(x, canvas.height-barHeight, barWidth, barHeight);
-        canvasCtx.fill();
-        x += barWidth + gap;
+    // ===== 不规则波浪音谱 =====
+    waveCtx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
+    if (!analyser || audio.paused) {
+        waveCtx.strokeStyle = themeColor;
+        waveCtx.globalAlpha = 0.25;
+        waveCtx.lineWidth = 2;
+        waveCtx.beginPath();
+        waveCtx.moveTo(0, waveCanvas.height * 0.65);
+        waveCtx.lineTo(waveCanvas.width, waveCanvas.height * 0.65);
+        waveCtx.stroke();
+        waveCtx.globalAlpha = 1;
+        return;
     }
+    analyser.getByteFrequencyData(dataArray);
+    const bars = 80;
+    const step = Math.floor(dataArray.length / bars);
+    const baseY = waveCanvas.height * 0.65;
+    const maxAmp = waveCanvas.height * 0.55;
+    const sliceW = waveCanvas.width / bars;
+    const visMult = currentAudioMode === 'superVisual' ? 1.5 : 1.0;
+    let sum = 0;
+    for(let i = 0; i < bars; i++) sum += dataArray[i * step];
+    const avg = sum / bars / 255;
+    // 主波浪（带发光）
+    waveCtx.lineWidth = 2.5;
+    waveCtx.lineJoin = 'round';
+    waveCtx.lineCap = 'round';
+    waveCtx.strokeStyle = themeColor;
+    waveCtx.shadowColor = themeColor;
+    waveCtx.shadowBlur = 10;
+    waveCtx.beginPath();
+    for(let i = 0; i <= bars; i++){
+        const idx = Math.min(dataArray.length - 1, i * step);
+        const v = dataArray[idx] / 255;
+        const noise = Math.sin(i * 0.35 + performance.now() * 0.001) * 0.08;
+        const amp = (v * 0.85 * visMult + noise + avg * 0.15) * maxAmp;
+        const x = i * sliceW;
+        const y = baseY - Math.max(2, amp);
+        if(i === 0) waveCtx.moveTo(x, y);
+        else waveCtx.lineTo(x, y);
+    }
+    waveCtx.stroke();
+    waveCtx.shadowBlur = 0;
+    // 底部倒影
+    waveCtx.strokeStyle = themeColor;
+    waveCtx.globalAlpha = 0.15;
+    waveCtx.lineWidth = 1.5;
+    waveCtx.beginPath();
+    for(let i = 0; i <= bars; i++){
+        const idx = Math.min(dataArray.length - 1, i * step);
+        const v = dataArray[idx] / 255;
+        const noise = Math.sin(i * 0.35 + performance.now() * 0.001 + 1) * 0.06;
+        const amp = (v * 0.6 * visMult + noise) * maxAmp * 0.5;
+        const x = i * sliceW;
+        const y = baseY + Math.max(1, amp);
+        if(i === 0) waveCtx.moveTo(x, y);
+        else waveCtx.lineTo(x, y);
+    }
+    waveCtx.stroke();
+    waveCtx.globalAlpha = 1;
 }
 function switchTab(tabId, btnElement) {
     document.querySelectorAll('.tab-content').forEach(el=>el.classList.remove('active'));
@@ -1369,7 +1459,6 @@ function switchTab(tabId, btnElement) {
 function openPlayerModal(){ document.getElementById('playerModal').classList.add('show'); }
 function closePlayerModal(){
     document.getElementById('playerModal').classList.remove('show');
-    // 关闭时收起音效面板
     const ep = document.getElementById('effectPanel');
     if (ep) ep.classList.remove('open');
     const bet = document.getElementById('btnEffectToggle');
@@ -1490,20 +1579,54 @@ function updatePlayIcon(){
 }
 function prevSong(){ if(filteredSongs.length===0) return; currentIdx = (currentIdx - 1 + filteredSongs.length) % filteredSongs.length; playSong(currentIdx); }
 function nextSong(){ if(filteredSongs.length===0) return; currentIdx = (currentIdx + 1) % filteredSongs.length; playSong(currentIdx); }
+function updateProgressUI(){
+    if(!audio.duration || !isFinite(audio.duration)) return;
+    const pct = audio.currentTime / audio.duration;
+    const percent = Math.max(0, Math.min(1, pct)) * 100;
+    progressFill.style.width = percent + '%';
+    progressThumb.style.left = percent + '%';
+    currentTimeEl.textContent = formatTime(audio.currentTime);
+}
+function seekByClientX(clientX){
+    const rect = customProgressWrap.getBoundingClientRect();
+    let p = (clientX - rect.left) / rect.width;
+    p = Math.max(0, Math.min(1, p));
+    if(audio.duration && isFinite(audio.duration)){
+        audio.currentTime = p * audio.duration;
+        updateProgressUI();
+    }
+}
+customProgressWrap.addEventListener('mousedown', function(e){
+    e.preventDefault();
+    isDragging = true;
+    seekByClientX(e.clientX);
+});
+document.addEventListener('mousemove', function(e){
+    if(isDragging) seekByClientX(e.clientX);
+});
+document.addEventListener('mouseup', function(){
+    isDragging = false;
+});
+customProgressWrap.addEventListener('touchstart', function(e){
+    isDragging = true;
+    seekByClientX(e.touches[0].clientX);
+}, {passive:true});
+document.addEventListener('touchmove', function(e){
+    if(isDragging) seekByClientX(e.touches[0].clientX);
+}, {passive:true});
+document.addEventListener('touchend', function(){
+    isDragging = false;
+});
 audio.addEventListener('timeupdate',()=>{
     if(isDragging) return;
-    const pct = (audio.currentTime / audio.duration)*100 || 0;
-    progressBar.value = pct;
-    currentTimeEl.textContent = formatTime(audio.currentTime);
+    updateProgressUI();
     updateLyricUI(audio.currentTime);
 });
-audio.addEventListener('loadedmetadata',()=>{ totalTimeEl.textContent = formatTime(audio.duration); });
+audio.addEventListener('loadedmetadata',()=>{ totalTimeEl.textContent = formatTime(audio.duration); updateProgressUI(); });
 audio.addEventListener('ended',()=>{ nextSong(); });
-progressBar.addEventListener('mousedown',()=>isDragging=true);
-progressBar.addEventListener('mouseup',(e)=>{ isDragging=false; if(audio.duration) audio.currentTime = (progressBar.value /100)*audio.duration; });
-progressBar.addEventListener('touchstart',()=>isDragging=true);
-progressBar.addEventListener('touchend',()=>{ isDragging=false; if(audio.duration) audio.currentTime = (progressBar.value /100)*audio.duration; });
 function formatTime(s){ if(isNaN(s)) return "00:00"; const m = Math.floor(s / 60); const sec = Math.floor(s % 60); return String(m).padStart(2,'0')+":"+String(sec).padStart(2,'0'); }
+// 页面加载即启动可视化循环（未播放时显示平静基线，播放时随音乐律动）
+visualizeLoop();
 </script>
 </body>
 </html>
