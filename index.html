@@ -97,12 +97,7 @@ aside nav button:hover {
     inset: -4px;
     border-radius: 14px;
     border: 2px solid var(--theme-color);
-    animation: importPulse 1.8s ease-out infinite;
     pointer-events: none;
-}
-@keyframes importPulse {
-    0% { transform: scale(1); opacity: 0.8; }
-    100% { transform: scale(1.35); opacity: 0; }
 }
 #playlist > div {
     position: relative;
@@ -139,11 +134,6 @@ aside nav button:hover {
     transform: translateY(-50%);
     color: var(--theme-color);
     font-size: 16px;
-    animation: noteBounce 1s ease-in-out infinite;
-}
-@keyframes noteBounce {
-    0%, 100% { transform: translateY(-50%) scale(1); }
-    50% { transform: translateY(-65%) scale(1.2); }
 }
 /* ========== 修复闪屏：背景改为静态深色渐变，流体光完全靠 blob 合成层 ========== */
 #playerModal {
@@ -205,11 +195,6 @@ aside nav button:hover {
     background: var(--theme-color) !important;
     border-color: var(--theme-color) !important;
     box-shadow: 0 0 14px var(--theme-color), 0 0 4px var(--theme-color);
-    animation: modeGlow 2s ease-in-out infinite;
-}
-@keyframes modeGlow {
-    0%, 100% { box-shadow: 0 0 14px var(--theme-color), 0 0 4px var(--theme-color); }
-    50% { box-shadow: 0 0 22px var(--theme-color), 0 0 8px var(--theme-color); }
 }
 /* ========== 详情页音效展开面板 ========== */
 .effect-panel {
@@ -350,11 +335,6 @@ input[type="range"]::-moz-range-thumb {
     display:flex; align-items:center; justify-content:center;
     box-shadow: 0 0 24px color-mix(in srgb, var(--theme-color) 50%, transparent),
                 0 8px 28px rgba(0,0,0,0.4);
-    animation: playBreath 3s ease-in-out infinite;
-}
-@keyframes playBreath {
-    0%, 100% { box-shadow: 0 0 24px color-mix(in srgb, var(--theme-color) 50%, transparent), 0 8px 28px rgba(0,0,0,0.4); }
-    50% { box-shadow: 0 0 36px color-mix(in srgb, var(--theme-color) 70%, transparent), 0 12px 36px rgba(0,0,0,0.45); }
 }
 .play-circle:hover {
     transform: translateY(-4px) scale(1.08);
@@ -466,16 +446,24 @@ input[type="range"]::-moz-range-thumb {
         flex: 1 !important;
         width: 100% !important;
     }
+    #playerModal.show‑lyric .view‑lyric {
+        flex: 1.5 !important;
+        min-width: 0 !important;
+    }
+    #playerModal.show‑lyric .landscape-right-panel {
+        flex: 0.8 !important;
+        max-width: 40% !important;
+    }
     #playerModal .lyrics-panel {
-        height: min(calc(100vh - 120px), 520px) !important;
+        height: min(calc(100vh - 100px), 650px) !important;
         max-height: none !important;
     }
     #playerModal .lyric-line {
-        font-size: 1.15rem !important;
-        padding: 14px 0 !important;
+        font-size: 1.25rem !important;
+        padding: 16px 0 !important;
     }
     #playerModal .lyric-line.active-lyric {
-        font-size: 2.1rem !important;
+        font-size: 2.4rem !important;
     }
 }
 @media (orientation: portrait) { 
@@ -853,7 +841,7 @@ main::-webkit-scrollbar-thumb:hover {
             </div>
         </div>
     </div>
-    <audio id="audio" crossorigin="anonymous">
+    <audio id="audio" crossorigin="anonymous"></audio>
 <script>
 lucide.createIcons();
 const GOLD_COLOR = "#d4af37";
@@ -1122,6 +1110,10 @@ function parseLrc(lrcText){
         const min = parseInt(match[1]); const sec = parseInt(match[2]); const ms = parseInt(match[3]);
         const time = min*60 + sec + ms/(match[3].length===2?100:1000);
         let text = line.replace(timeReg,"").trim();
+        text = text.replace(/<\d{1,2}:\d{2}(?:[.:]\d{1,3})?>/g, "");
+        text = text.replace(/\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]/g, "");
+        text = text.trim();
+        if(!text) continue;
         result.push({time, text});
     }
     result.sort((a,b)=>a.time-b.time);
@@ -1148,6 +1140,57 @@ function updateLyricUI(currentSec){
     }
 }
 function removeFileExtension(filename) { return filename.replace(/\.(mp3|flac|m4a|lrc)$/i, ''); }
+function parseFlacLyrics(file) {
+    return new Promise(function(resolve) {
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                var buffer = e.target.result;
+                var view = new DataView(buffer);
+                if (view.getUint8(0) !== 0x66 || view.getUint8(1) !== 0x4C || view.getUint8(2) !== 0x61 || view.getUint8(3) !== 0x43) {
+                    resolve(null); return;
+                }
+                var offset = 4;
+                while (offset < buffer.byteLength) {
+                    var blockHeader = view.getUint8(offset);
+                    var isLast = (blockHeader & 0x80) !== 0;
+                    var blockType = blockHeader & 0x7F;
+                    var blockLength = (view.getUint8(offset+1) << 16) | (view.getUint8(offset+2) << 8) | view.getUint8(offset+3);
+                    offset += 4;
+                    if (blockType === 4) {
+                        var cdv = new DataView(buffer, offset, blockLength);
+                        var co = 0;
+                        var vendorLen = cdv.getUint32(co, true);
+                        co += 4 + vendorLen;
+                        var commentCount = cdv.getUint32(co, true);
+                        co += 4;
+                        for (var i = 0; i < commentCount; i++) {
+                            var cLen = cdv.getUint32(co, true);
+                            co += 4;
+                            var cBytes = new Uint8Array(buffer, offset + co, cLen);
+                            var comment = new TextDecoder('utf-8').decode(cBytes);
+                            co += cLen;
+                            var eqPos = comment.indexOf('=');
+                            if (eqPos > 0) {
+                                var key = comment.substring(0, eqPos).toUpperCase();
+                                var value = comment.substring(eqPos + 1);
+                                if (key === 'LYRICS' || key === 'UNSYNCEDLYRICS' || key === 'UNSYNCED LYRICS' || key === 'LYRIC') {
+                                    resolve(value); return;
+                                }
+                            }
+                        }
+                        resolve(null); return;
+                    }
+                    offset += blockLength;
+                    if (isLast) break;
+                }
+                resolve(null);
+            } catch (err) { console.log('FLAC解析失败', err); resolve(null); }
+        };
+        reader.onerror = function() { resolve(null); };
+        reader.readAsArrayBuffer(file);
+    });
+}
 let audioCtx, analyser, sourceNode, dataArray;
 let isAudioInit = false;
 let gainDry, gainKaraoke, gainLowpass, gainImmersive, outputMerger;
@@ -1351,8 +1394,8 @@ function updateModeButtons() {
 // ========== 修复闪屏：可视化循环优化 ==========
 let lastCanvasCheck = 0;
 function visualizeLoop() {
+    if (!playerModal.classList.contains("show")) { setTimeout(visualizeLoop, 150); return; }
     requestAnimationFrame(visualizeLoop);
-    if (!playerModal.classList.contains("show")) return;
     if (pannerImmersive) pannerImmersive.pan.value = currentAudioMode === 'immersive' ? Math.sin(Date.now() / 1000 * 0.22) * 0.75 : 0;
     if (panner3d) panner3d.pan.value = currentAudioMode === 'surround3d' ? Math.sin(Date.now() / 1000 * 0.5) * 0.9 : 0;
     if (pannerKTV) pannerKTV.pan.value = currentAudioMode === 'ktv' ? Math.sin(Date.now() / 1000 * 0.15) * 0.3 : 0;
@@ -1527,6 +1570,16 @@ async function playSong(idx){
     document.documentElement.style.setProperty("--cover-color", "#1a1a2e");
     currentLyricList = lyricMap[baseName] || [];
     renderAllLyricsOnce();
+    var isFlacFile = file.name.toLowerCase().endsWith('.flac');
+    if (isFlacFile) {
+        try {
+            var flacLyric = await parseFlacLyrics(file);
+            if (flacLyric && /\[\d{2}:\d{2}[.:]/.test(flacLyric)) {
+                currentLyricList = parseLrc(flacLyric);
+                renderAllLyricsOnce();
+            }
+        } catch(e) { console.log('FLAC歌词读取异常', e); }
+    }
     jsmediatags.read(file,{
         onSuccess:function(tag){
             if(tag.tags.picture){
@@ -1560,9 +1613,10 @@ async function playSong(idx){
         },
         onError(err){ console.log("读取元数据失败",err); }
     });
-    await audio.play();
+    try { await audio.play(); } catch(e){ console.log("播放被阻止",e); }
     initAudioAnalyzer();
     updatePlayIcon();
+    openPlayerModal();
 }
 function togglePlay(){
     if(!audio.src) return;
