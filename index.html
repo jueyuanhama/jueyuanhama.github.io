@@ -145,7 +145,6 @@ aside nav button:hover {
     0%, 100% { transform: translateY(-50%) scale(1); }
     50% { transform: translateY(-65%) scale(1.2); }
 }
-
 /* ========== 修复闪屏：背景改为静态深色渐变，流体光完全靠 blob 合成层 ========== */
 #playerModal {
     transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
@@ -160,20 +159,23 @@ aside nav button:hover {
     opacity: 1;
     pointer-events: auto;
 }
+/* 背景光晕层严格隔离，子元素重绘不污染弹窗其他部分 */
+#playerModal > div:first-child {
+    contain: strict;
+    transform: translateZ(0);
+}
 .fluid-blob {
     position: absolute;
     border-radius: 50%;
-    filter: blur(60px);
     opacity: 0.7;
     pointer-events: none;
     will-change: transform;
-    contain: layout paint;
+    contain: strict;
     transform: translateZ(0);
 }
-#blob1 { width: 22rem; height: 22rem; top: 5%; left: -10%; background: var(--theme-color); }
-#blob2 { width: 26rem; height: 26rem; bottom: 0%; right: -12%; background: var(--cover-color, #1a1a2e); }
-#blob3 { width: 16rem; height: 16rem; top: 40%; left: 30%; background: color-mix(in srgb, var(--theme-color) 55%, var(--cover-color, #1a1a2e)); opacity: 0.55; filter: blur(80px); }
-
+#blob1 { width: 22rem; height: 22rem; top: 5%; left: -10%; background: radial-gradient(circle, var(--theme-color) 0%, color-mix(in srgb, var(--theme-color) 35%, transparent) 42%, transparent 70%); }
+#blob2 { width: 26rem; height: 26rem; bottom: 0%; right: -12%; background: radial-gradient(circle, var(--cover-color, #1a1a2e) 0%, color-mix(in srgb, var(--cover-color, #1a1a2e) 35%, transparent) 42%, transparent 70%); }
+#blob3 { width: 16rem; height: 16rem; top: 40%; left: 30%; background: radial-gradient(circle, color-mix(in srgb, var(--theme-color) 55%, var(--cover-color, #1a1a2e)) 0%, color-mix(in srgb, var(--theme-color) 25%, transparent) 42%, transparent 70%); opacity: 0.55; }
 #playerModal.show .modal-stagger {
     animation: modalItemIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -187,13 +189,12 @@ aside nav button:hover {
 .mode-btn {
     padding: 6px 14px;
     border-radius: 999px;
-    background: rgba(255,255,255,0.1);
+    background: rgba(20,20,35,0.78);
     color: #fff;
     font-size: 12px;
     font-weight: 600;
     border: 1px solid rgba(255,255,255,0.15);
     cursor: pointer;
-    backdrop-filter: blur(8px);
 }
 .mode-btn:hover {
     background: rgba(255,255,255,0.2);
@@ -210,7 +211,6 @@ aside nav button:hover {
     0%, 100% { box-shadow: 0 0 14px var(--theme-color), 0 0 4px var(--theme-color); }
     50% { box-shadow: 0 0 22px var(--theme-color), 0 0 8px var(--theme-color); }
 }
-
 /* ========== 详情页音效展开面板 ========== */
 .effect-panel {
     max-height: 0;
@@ -256,9 +256,8 @@ aside nav button:hover {
     font-size: 13px;
     padding: 0.5rem 0;
 }
-
 #detailCover {
-    transition: transform 0.065s cubic-bezier(0.15,0,0.2,1), box-shadow 0.3s ease;
+    transition: box-shadow 0.3s ease;
     overflow: hidden;
     box-shadow: 0 20px 60px rgba(0,0,0,0.5);
 }
@@ -269,7 +268,6 @@ aside nav button:hover {
 #detailCover:hover #detailCoverImg { transform: scale(1.05); }
 #detailCoverIcon { width:100%; height:100%; display:flex; align-items:center; justify-content:center; }
 #detailSongTitle {
-    transition: transform 0.08s cubic-bezier(0.15,0,0.2,1);
     background: linear-gradient(90deg, #fff, rgba(255,255,255,0.85));
     -webkit-background-clip: text;
     background-clip: text;
@@ -334,11 +332,10 @@ input[type="range"]::-moz-range-thumb {
 .control-circle {
     width: 52px; height: 52px;
     border-radius: 50%;
-    background: rgba(255,255,255,0.08);
+    background: rgba(20,20,35,0.72);
     border: 1px solid rgba(255,255,255,0.12);
     color: #fff;
     display: flex; align-items: center; justify-content: center;
-    backdrop-filter: blur(8px);
 }
 .control-circle:hover {
     background: rgba(255,255,255,0.16);
@@ -365,7 +362,6 @@ input[type="range"]::-moz-range-thumb {
 .play-circle:active {
     transform: scale(0.92);
 }
-
 @media (orientation: landscape) {
     #playerModal {
         padding: 0.5rem 1.5rem !important;
@@ -486,7 +482,6 @@ input[type="range"]::-moz-range-thumb {
     #landscapeControls { display: none !important; } 
     #portraitControls { display: flex !important; } 
 }
-
 .submenu { overflow: hidden; transition: max-height 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .submenu.collapsed { max-height: 0; }
 .submenu.expand { max-height: 420px; }
@@ -636,7 +631,6 @@ main::-webkit-scrollbar-thumb:hover {
         </div>
         <div class="hidden md:block text-xs text-gray-400 px-2">Music Player v3.1</div>
     </aside>
-
     <main class="order-1 md:order-2 flex-1 overflow-y-auto p-4 md:p-6 relative z-10">
         <div id="libraryTab" class="tab-content active space-y-4 md:space-y-6">
             <div class="flex justify-between items-center gap-3">
@@ -651,7 +645,6 @@ main::-webkit-scrollbar-thumb:hover {
             <input type="file" id="fileInput" webkitdirectory multiple class="hidden">
             <div id="playlist" class="space-y-2"><p class="text-gray-400 text-sm">请点击右上角文件夹图标导入本地音乐文件夹...</p></div>
         </div>
-
         <div id="effectMarketTab" class="tab-content space-y-6">
             <div>
                 <h1 class="text-2xl font-bold tracking-tight">音效市场</h1>
@@ -667,7 +660,6 @@ main::-webkit-scrollbar-thumb:hover {
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="effectCardsContainer"></div>
         </div>
-
         <div id="introTab" class="tab-content space-y-6 max-w-2xl">
             <div class="ui-card p-5 md:p-6">
                 <div class="intro-scroll-box space-y-4 text-sm md:text-base leading-relaxed">
@@ -685,7 +677,6 @@ main::-webkit-scrollbar-thumb:hover {
                 </div>
             </div>
         </div>
-
         <div id="meTab" class="tab-content space-y-6">
             <h1 class="text-2xl font-bold tracking-tight">Me & Settings</h1>
             <div class="space-y-4 max-w-md pt-2">
@@ -729,7 +720,6 @@ main::-webkit-scrollbar-thumb:hover {
             </div>
         </div>
     </main>
-
     <div id="playerModal" class="fixed inset-0 z-50 flex flex-col p-6 justify-between overflow-hidden">
         <div class="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
             <div id="blob1" class="fluid-blob"></div>
@@ -737,7 +727,6 @@ main::-webkit-scrollbar-thumb:hover {
             <div id="blob3" class="fluid-blob"></div>
         </div>
         <div class="absolute inset-0 -z-20 bg-black/10 pointer-events-none"></div>
-
         <div class="flex justify-between items-center relative z-10 shrink-0 modal-stagger">
             <button onclick="closePlayerModal()" class="close-btn p-2.5 bg-black/20 dark:bg-white/10 rounded-full shadow-sm">
                 <i data-lucide="chevron-down" class="w-6 h-6"></i>
@@ -750,12 +739,10 @@ main::-webkit-scrollbar-thumb:hover {
             </div>
             <div class="w-10"></div>
         </div>
-
         <!-- 音效展开面板 -->
         <div id="effectPanel" class="effect-panel">
             <div id="effectListContainer" class="effect-panel-inner"></div>
         </div>
-
         <div class="landscape-flex-wrapper flex flex-col items-center space-y-6 my-auto max-w-sm mx-auto w-full relative z-10 modal-stagger">
             <div class="view‑cover w-full">
                 <div id="detailCover" class="landscape-cover w-56 h-56 md:w-64 md:h-64 rounded-2xl theme-bg transition-transform duration-300 shrink-0 mx-auto">
@@ -787,14 +774,12 @@ main::-webkit-scrollbar-thumb:hover {
                 </div>
             </div>
         </div>
-
         <div id="portraitControls" class="flex justify-center items-center gap-8 pb-6 relative z-10 shrink-0 modal-stagger">
             <button onclick="prevSong()" class="control-circle"><i data-lucide="skip-back" class="w-6 h-6"></i></button>
             <button onclick="togglePlay()" class="play-circle"><i id="modalPlayIconPortrait" data-lucide="play" class="w-8 h-8"></i></button>
             <button onclick="nextSong()" class="control-circle"><i data-lucide="skip-forward" class="w-6 h-6"></i></button>
         </div>
     </div>
-
     <div id="playerBar">
         <div onclick="openPlayerModal()" class="flex items-center gap-3 flex-1 cursor-pointer overflow-hidden group">
             <div class="w-10 h-10 rounded-xl theme-bg flex items-center justify-center text-white shrink-0 shadow-sm transition-transform duration-300">
@@ -806,7 +791,6 @@ main::-webkit-scrollbar-thumb:hover {
             <i data-lucide="play" class="w-5 h-5"></i>
         </button>
     </div>
-
     <div id="authModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/60 backdrop-blur-sm">
         <div class="auth-panel bg-gray-900 border border-gray-700 rounded-2xl p-6 w-80 shadow-2xl">
             <h3 id="authModalTitle" class="text-lg font-bold text-white mb-4 text-center">登录</h3>
@@ -819,15 +803,12 @@ main::-webkit-scrollbar-thumb:hover {
             </div>
         </div>
     </div>
-
     <audio id="audio" crossorigin="anonymous">
-
 <script>
 lucide.createIcons();
 const GOLD_COLOR = "#d4af37";
 const CORRECT_REDEEM_CODE = "jueyuan666";
 const EFFECT_REDEEM_CODE = "jueyuannb666";
-
 const EFFECTS = [
     {
         id: 'surround3d',
@@ -848,7 +829,6 @@ const EFFECTS = [
         image: 'https://aka.doubaocdn.com/s/KXioypRzEK'
     }
 ];
-
 function getUnlockedEffects() {
     if (localStorage.getItem('jueyuan_effects_unlocked') === '1') {
         return EFFECTS.map(e => e.id);
@@ -894,7 +874,6 @@ function renderEffectCards() {
         container.appendChild(card);
     });
 }
-
 // ========== 详情页音效展开面板 ==========
 function toggleEffectPanel() {
     const panel = document.getElementById('effectPanel');
@@ -929,7 +908,6 @@ function renderEffectPanel() {
         }
     });
 }
-
 let creditOpen = false;
 function toggleCreditSubmenu(){
     creditOpen = !creditOpen;
@@ -965,7 +943,6 @@ function refreshGoldThemeBtn(){
     const unlocked = localStorage.getItem("gold_theme_unlock") === "1";
     if(unlocked) btn.classList.remove("btn-locked"); else btn.classList.add("btn-locked");
 }
-
 let authMode = 'login';
 function openAuthModal(mode) {
     authMode = mode;
@@ -1039,7 +1016,6 @@ function logout() {
     localStorage.removeItem('jueyuan_current_user');
     updateUserUI(null);
 }
-
 window.addEventListener('DOMContentLoaded', () => {
     refreshGoldThemeBtn();
     const savedTheme = localStorage.getItem('jueyuan_theme');
@@ -1051,7 +1027,6 @@ window.addEventListener('DOMContentLoaded', () => {
     if (currentUser) updateUserUI(currentUser);
     renderEffectCards();
 });
-
 const fileInput = document.getElementById('fileInput');
 const audio = document.getElementById('audio');
 const songTitle = document.getElementById('songTitle');
@@ -1070,7 +1045,6 @@ const playerModal = document.getElementById("playerModal");
 const canvas = document.getElementById('visualizerCanvas');
 const canvasCtx = canvas.getContext('2d');
 const lyricsBox = document.getElementById('lyricsBox');
-
 let songs = [];
 let filteredSongs = [];
 let currentIdx = 0;
@@ -1081,7 +1055,6 @@ let currentLyricList = [];
 let currentAudioMode = 'original';
 let pendingAudioMode = null;
 let canvasW = 0, canvasH = 0;
-
 function toggleLyricView(){
     showLyricMode = !showLyricMode;
     if(showLyricMode) playerModal.classList.add("show‑lyric");
@@ -1123,13 +1096,11 @@ function updateLyricUI(currentSec){
     }
 }
 function removeFileExtension(filename) { return filename.replace(/\.(mp3|flac|m4a|lrc)$/i, ''); }
-
 let audioCtx, analyser, sourceNode, dataArray;
 let isAudioInit = false;
 let gainDry, gainKaraoke, gainLowpass, gainImmersive, outputMerger;
 let pannerImmersive;
 let gain3d, panner3d, gainSuperVisual, gainKTV, pannerKTV;
-
 function initAudioAnalyzer() {
     if (isAudioInit) return;
     try {
@@ -1139,15 +1110,12 @@ function initAudioAnalyzer() {
         analyser.fftSize = 256;
         analyser.smoothingTimeConstant = 0.72;
         sourceNode = audioCtx.createMediaElementSource(audio);
-
         outputMerger = audioCtx.createGain();
         outputMerger.gain.value = 1;
-
         gainDry = audioCtx.createGain();
         gainDry.gain.value = 1;
         sourceNode.connect(gainDry);
         gainDry.connect(outputMerger);
-
         // 伴奏消除
         const splitterK = audioCtx.createChannelSplitter(2);
         sourceNode.connect(splitterK);
@@ -1186,7 +1154,6 @@ function initAudioAnalyzer() {
         gainLowpass.gain.value = 0;
         lpLow.connect(gainLowpass);
         gainLowpass.connect(outputMerger);
-
         // 身临其境
         pannerImmersive = audioCtx.createStereoPanner();
         pannerImmersive.pan.value = 0;
@@ -1210,7 +1177,6 @@ function initAudioAnalyzer() {
         delayImmersive.connect(lpImmersive);
         lpImmersive.connect(wetImmersive);
         wetImmersive.connect(outputMerger);
-
         // ========== 3D环绕（纯净化：只有立体声旋转，无延迟无混响） ==========
         panner3d = audioCtx.createStereoPanner();
         panner3d.pan.value = 0;
@@ -1219,7 +1185,6 @@ function initAudioAnalyzer() {
         gain3d.gain.value = 0;
         panner3d.connect(gain3d);
         gain3d.connect(outputMerger);
-
         // ========== 超级观感 ==========
         const lpSV = audioCtx.createBiquadFilter();
         lpSV.type = 'lowshelf';
@@ -1242,7 +1207,6 @@ function initAudioAnalyzer() {
         gainSuperVisual.gain.value = 0;
         compSV.connect(gainSuperVisual);
         gainSuperVisual.connect(outputMerger);
-
         // ========== KTV ==========
         const peakKTV = audioCtx.createBiquadFilter();
         peakKTV.type = 'peaking';
@@ -1272,23 +1236,18 @@ function initAudioAnalyzer() {
         delayKTV.connect(lpKTV);
         lpKTV.connect(wetKTV);
         wetKTV.connect(outputMerger);
-
         outputMerger.connect(analyser);
         analyser.connect(audioCtx.destination);
-
         dataArray = new Uint8Array(analyser.frequencyBinCount);
         isAudioInit = true;
-
         if (pendingAudioMode) {
             const m = pendingAudioMode;
             pendingAudioMode = null;
             setAudioMode(m);
         }
-
         visualizeLoop();
     } catch (e) { console.log("Audio API init error: ", e); }
 }
-
 function setAudioMode(mode) {
     currentAudioMode = mode;
     updateModeButtons();
@@ -1305,7 +1264,6 @@ function setAudioMode(mode) {
         g.gain.setValueAtTime(g.gain.value, now);
         g.gain.linearRampToValueAtTime(0, now + fade);
     });
-
     if (mode === 'original') {
         gainDry.gain.linearRampToValueAtTime(1, now + fade);
     } else if (mode === 'instrumental') {
@@ -1338,20 +1296,16 @@ function updateModeButtons() {
         if (btn) btn.classList.toggle('mode-active', currentAudioMode === mode);
     });
 }
-
 // ========== 修复闪屏：可视化循环优化 ==========
 let lastCanvasCheck = 0;
 function visualizeLoop() {
     requestAnimationFrame(visualizeLoop);
-
     // 弹窗未打开时完全跳过所有DOM操作
     if (!playerModal.classList.contains("show")) return;
-
     // panner 控制
     if (pannerImmersive) pannerImmersive.pan.value = currentAudioMode === 'immersive' ? Math.sin(Date.now() / 1000 * 0.22) * 0.75 : 0;
     if (panner3d) panner3d.pan.value = currentAudioMode === 'surround3d' ? Math.sin(Date.now() / 1000 * 0.5) * 0.9 : 0;
     if (pannerKTV) pannerKTV.pan.value = currentAudioMode === 'ktv' ? Math.sin(Date.now() / 1000 * 0.15) * 0.3 : 0;
-
     // canvas 尺寸检查节流（每500ms检查一次）
     const now = Date.now();
     if (now - lastCanvasCheck > 500) {
@@ -1362,13 +1316,11 @@ function visualizeLoop() {
         lastCanvasCheck = now;
     }
     canvasCtx.clearRect(0,0,canvas.width,canvas.height);
-
     const t = now / 1000;
     // blob 流体运动（纯 transform，合成层，不触发重绘）
     const flow1x = Math.sin(t * 0.4) * 50, flow1y = Math.cos(t * 0.3) * 40;
     const flow2x = Math.cos(t * 0.35) * 55, flow2y = Math.sin(t * 0.45) * 45;
     const flow3x = Math.sin(t * 0.5 + 1) * 35, flow3y = Math.cos(t * 0.4 + 2) * 30;
-
     if (analyser && !audio.paused) {
         analyser.getByteFrequencyData(dataArray);
         const bassAvg = dataArray.slice(0,20).reduce((s,v)=>s+v,0)/20;
@@ -1386,7 +1338,6 @@ function visualizeLoop() {
         blob2.style.transform = `translate(${flow2x}px, ${flow2y}px) scale(1)`;
         blob3.style.transform = `translate(${flow3x}px, ${flow3y}px) scale(1)`;
     }
-
     if (!analyser || audio.paused) return;
     analyser.getByteFrequencyData(dataArray);
     const barCount = 64, gap = 2;
@@ -1405,7 +1356,6 @@ function visualizeLoop() {
         x += barWidth + gap;
     }
 }
-
 function switchTab(tabId, btnElement) {
     document.querySelectorAll('.tab-content').forEach(el=>el.classList.remove('active'));
     document.getElementById(tabId).classList.add('active');
@@ -1486,7 +1436,6 @@ async function playSong(idx){
     detailCoverIcon.style.display="flex";
     detailCoverImg.src="";
     document.documentElement.style.setProperty("--cover-color", "#1a1a2e");
-    if(blob2) blob2.style.background = "#1a1a2e";
     currentLyricList = lyricMap[baseName] || [];
     renderAllLyricsOnce();
     jsmediatags.read(file,{
@@ -1516,7 +1465,6 @@ async function playSong(idx){
                         const dark = darkenColor(r, g, b, 0.75);
                         const coverColorStr = `rgb(${dark.r},${dark.g},${dark.b})`;
                         document.documentElement.style.setProperty("--cover-color", coverColorStr);
-                        if(blob2) blob2.style.background = coverColorStr;
                     } catch (e) { console.log("取色失败",e); }
                 };
             }
